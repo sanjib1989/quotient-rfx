@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Quotient works</title><link rel="stylesheet" href="/styles.css">
+<style>body{background:#fff}.wrap{max-width:860px;margin:0 auto;padding:36px 24px 60px}h1{margin:0 0 6px}h2{margin:30px 0 8px;font-size:18px}p,li{color:#2b2f38}code{font-family:var(--mono);font-size:12.5px;background:#f3f4f7;padding:1px 5px;border-radius:4px}.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}.flow div{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px}.flow b{display:block;margin-bottom:4px}.who{display:inline-block;font-size:11px;border-radius:10px;padding:1px 7px;margin-top:6px}.ai{background:var(--brand-2);color:var(--brand)}.code{background:var(--ok-bg);color:var(--ok)}.human{background:var(--warn-bg);color:var(--warn)}</style></head>
+<body><div class="wrap">
+<a href="/">← Back to the app</a>
+<h1 style="margin-top:14px">How Quotient works</h1>
+<p class="muted">A take-home prototype for the "Kill the Quote Spreadsheet" brief. Built by Sanjib Deka. All companies, people and prices are fictional.</p>
+
+<div class="flow">
+  <div><b>1. Draft</b>Buyer talks; co-pilot edits the RFx through tools; code checks readiness.<br><span class="who ai">AI</span> <span class="who code">code</span></div>
+  <div><b>2. Send</b>Email channel, stubbed. Vendors reply in any format.<br><span class="who code">stub</span></div>
+  <div><b>3. Read</b>Claude reads each reply (Excel, PDF, Word, photo, email) against the 30 lines and quotes its evidence.<br><span class="who ai">AI</span></div>
+  <div><b>4. Level</b>Code converts units, currency, GST, freight, discounts; checks evidence; flags doubt.<br><span class="who code">code</span> <span class="who human">buyer</span></div>
+  <div><b>5. Ask</b>Analyst picks analyses; deterministic tools compute every number.<br><span class="who ai">AI</span> <span class="who code">code</span></div>
+</div>
+
+<h2>The one design rule</h2>
+<p>The model reads and reasons. Code does arithmetic. The extraction step reports what the vendor wrote, in the vendor's own unit and currency, with a verbatim quote and where it found it. It never converts anything. Conversion (per 100, per 1000, per kg via spec board weight, USD, GST-inclusive, freight, discounts) happens in <code>lib/normalize.js</code>, which the browser and the analyst share, so the grid and the chat can never disagree about a number.</p>
+
+<h2>What earns the buyer's trust</h2>
+<ul>
+  <li><b>Every price is clickable to its source.</b> The vendor's words, the file and location, the conversion steps, and the flags.</li>
+  <li><b>Evidence check.</b> For text-based files, code searches the source for the model's quote. A quote that isn't there word for word puts the cell in review. Photos can't be checked this way, so they say "check by eye".</li>
+  <li><b>Doubt is shown, never hidden.</b> Low-confidence readings (stains, handwriting), unclear interpretations ("does 38 for the 3-ply cover die-cut trays?"), spec deviations, outliers against the line median, prices far below last year, and unresolved "same as last year" references all become review items.</li>
+  <li><b>Coverage check.</b> Every RFx line must be in "priced" or "not quoted". Lines the model skipped get added as not quoted, so silence never looks like a price.</li>
+  <li><b>The analyst can't invent numbers in tables.</b> Tables and charts reference a tool result by id; the server fills in the rows. Each answer lists its tool calls and a "before you act on this" box.</li>
+  <li><b>Award readiness.</b> The award page lists exactly what still blocks a defensible decision, and drafts the clarification email to each vendor from the open items.</li>
+  <li><b>Decision log.</b> Every confirm, correction, exclusion and assumption change is recorded and exported with the award pack.</li>
+</ul>
+
+<h2>Stack</h2>
+<ul>
+  <li>Front end: one static page, plain JavaScript, Chart.js and SheetJS. State is kept in the browser.</li>
+  <li>Three serverless functions on Vercel: <code>/api/copilot</code> (tool-use loop that edits the draft), <code>/api/extract</code> (multimodal read: PDF and images go to the model natively, Excel and Word are converted to text first), <code>/api/ask</code> (tool-use loop over five analysis tools).</li>
+  <li>Model: Claude Sonnet 5.5 for all three loops. Measured on the demo set: about 40 seconds and $0.10 per vendor to read, about $0.03 to $0.07 per analyst question.</li>
+  <li>"Load recorded run" replays a saved output of a real extraction run, so a demo doesn't depend on the network. "Read with AI" runs it live.</li>
+</ul>
+
+<h2>Measured on the demo set</h2>
+<p>Against the hidden ground truth used to create the five vendor files, the extraction read 142 of 147 priced values exactly as written, including the stained and handwritten cells on the photo. The five misses are one real ambiguity in the email (whether "38 for the 3-ply" covers die-cut trays and pads), and the model flagged all five with the alternative reading.</p>
+</div></body></html>

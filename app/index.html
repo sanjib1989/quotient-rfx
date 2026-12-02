@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quotient · RFx to award</title>
+<meta name="description" content="Draft an RFx with an AI co-pilot, read vendor quotes in any format, level them and ask questions in plain language. A take-home prototype by Sanjib Deka.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233b4cca'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>Q</text></svg>">
+<link rel="stylesheet" href="/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="brand-mark">Q</span>Quotient</div>
+    <div class="brand-sub">RFx to award, without the spreadsheet</div>
+    <button class="nav" data-view="rfx"><span class="n">1</span>RFx and co-pilot</button>
+    <button class="nav" data-view="responses"><span class="n">2</span>Vendor responses</button>
+    <button class="nav" data-view="compare"><span class="n">3</span>Levelled comparison <span class="badge" id="nav-open" hidden></span></button>
+    <button class="nav" data-view="ask"><span class="n">4</span>Ask the analyst</button>
+    <button class="nav" data-view="award"><span class="n">5</span>Award decision</button>
+    <div class="side-foot">
+      <b>Demo data.</b> Buyer, vendors and prices are fictional. Email is stubbed; the AI is real (Claude Sonnet 5.5).<br><br>
+      <a href="#" id="reset" style="color:#9aa3ff">Reset demo</a> · <a href="/about.html" style="color:#9aa3ff">How it works</a><br>
+      Built by Sanjib Deka
+    </div>
+  </aside>
+  <main class="main">
+    <div class="top"><div><h1 id="title"></h1><div class="sub" id="subtitle"></div></div><div class="grow"></div><div id="topright" class="row"></div></div>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+<div class="drawer" id="drawer"><div class="hd" id="drawer-hd"></div><div class="bd" id="drawer-bd"></div><div class="ft" id="drawer-ft"></div></div>
+<div class="modal" id="modal"><div class="box"><div class="hd row" style="padding:14px 18px;border-bottom:1px solid var(--line)"><b id="modal-title"></b><button class="x" onclick="document.getElementById('modal').classList.remove('open')">×</button></div><div class="bd" id="modal-bd"></div></div></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

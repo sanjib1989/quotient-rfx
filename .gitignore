@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.*
+.vercel/
+.DS_Store
+deliverables/
+build-data/runs/*.log

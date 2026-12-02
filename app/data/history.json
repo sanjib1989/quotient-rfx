@@ -1,0 +1,78 @@
+{
+ "note": "From the ERP: CY2026 rate contract prices (INR per box/piece, ex-GST, delivered) and vendor master documents on file.",
+ "fy26_contract_price": {
+  "L01": 7.29,
+  "L02": 5.13,
+  "L03": 9.6,
+  "L04": 7.09,
+  "L05": 4.33,
+  "L06": 2.08,
+  "L07": 10.05,
+  "L08": 9.79,
+  "L09": 14.64,
+  "L10": 4.37,
+  "L11": 46.84,
+  "L12": 37.11,
+  "L13": 56.28,
+  "L14": 49.74,
+  "L15": 52.56,
+  "L16": 26.85,
+  "L17": 43.8,
+  "L18": 40.6,
+  "L19": 36.12,
+  "L20": 30.25,
+  "L21": 71.25,
+  "L22": 66.21,
+  "L23": 7.13,
+  "L24": 2.96,
+  "L25": 8.29,
+  "L26": 3.86,
+  "L27": 2.2,
+  "L28": 201.75,
+  "L29": 140.24,
+  "L30": 457.85
+ },
+ "vendor_fy26_prices": {
+  "V5": {
+   "L23": 7.24,
+   "L24": 2.91,
+   "L25": 8.33,
+   "L26": 3.89,
+   "L28": 202.7,
+   "L29": 135.03,
+   "L30": 455.71
+  }
+ },
+ "vendor_master": {
+  "V1": {
+   "iso_9001_valid_until": "2028-03-31",
+   "fy26_questionnaire_on_file": false
+  },
+  "V2": {
+   "iso_9001_valid_until": null,
+   "fy26_questionnaire_on_file": false
+  },
+  "V3": {
+   "iso_9001_valid_until": null,
+   "fy26_questionnaire_on_file": false
+  },
+  "V4": {
+   "iso_9001_valid_until": null,
+   "fy26_questionnaire_on_file": false
+  },
+  "V5": {
+   "iso_9001_valid_until": "2027-03-31",
+   "fy26_questionnaire_on_file": true,
+   "fy26_questionnaire": {
+    "Q1": "Yes (ISO 9001, valid to 31-Mar-2027)",
+    "Q2": "Yes, BCT and bursting tester; no ECT",
+    "Q3": "Yes",
+    "Q4": "450 MT/month, ~70% utilised",
+    "Q5": "7 days",
+    "Q6": "Recycled kraft, no FSC",
+    "Q7": "Yes",
+    "Q8": "Yes"
+   }
+  }
+ }
+}

@@ -1,0 +1,697 @@
+{
+ "id": "KHA/PKG/2027/014",
+ "title": "Corrugated packaging: CY2027 annual rate contract",
+ "category": "Packaging > Corrugated boxes and inserts",
+ "buyer": {
+  "company": "Kaveri Home Appliances Ltd (fictional)",
+  "name": "Priya Nair",
+  "role": "Category Buyer, Packaging",
+  "approver": "VP Procurement"
+ },
+ "issued": "2026-11-12",
+ "due": "2026-11-21",
+ "scope": "Annual rate contract for 30 corrugated packaging SKUs (3, 5 and 7-ply cartons, die-cut trays, partitions, pads, sleeves) for the Chakan (Pune) and Hosur plants, January to December 2027. Quantities are annual estimates, called off by monthly schedule.",
+ "plants": {
+  "Chakan": "Plot B-12, MIDC Chakan Phase II, Pune 410501",
+  "Hosur": "SIPCOT Phase I, Hosur 635126"
+ },
+ "terms": {
+  "price_basis": "INR per box/piece, excluding GST, delivered to plant (freight included)",
+  "payment": "60 days from GRN",
+  "validity": "Prices firm for 90 days; paper-index linked review every quarter",
+  "quality": "Lots must pass BCT and bursting strength per spec; rejected lots replaced within 48 hours",
+  "evaluation": "Landed cost (60%), quality questionnaire (25%), delivery capability (15%)"
+ },
+ "questionnaire": [
+  {
+   "id": "Q1",
+   "text": "Do you hold a valid ISO 9001 certificate? Attach a copy.",
+   "type": "yes_no_doc",
+   "mandatory": true,
+   "pass_rule": "Yes, with a certificate valid on the award date"
+  },
+  {
+   "id": "Q2",
+   "text": "Do you have an in-house lab for BCT, ECT, bursting strength, GSM and moisture testing?",
+   "type": "yes_no",
+   "mandatory": true,
+   "pass_rule": "Yes"
+  },
+  {
+   "id": "Q3",
+   "text": "Will every lot ship with a test report (BCT, bursting strength, moisture)?",
+   "type": "yes_no",
+   "mandatory": true,
+   "pass_rule": "Yes"
+  },
+  {
+   "id": "Q4",
+   "text": "Monthly converting capacity (MT) and current utilisation?",
+   "type": "text",
+   "mandatory": false,
+   "pass_rule": "Spare capacity of at least 20 MT/month"
+  },
+  {
+   "id": "Q5",
+   "text": "Standard lead time from PO to delivery (days)?",
+   "type": "number",
+   "mandatory": false,
+   "pass_rule": "10 days or less"
+  },
+  {
+   "id": "Q6",
+   "text": "Is your kraft paper FSC-certified or from a documented recycled source?",
+   "type": "text",
+   "mandatory": false,
+   "pass_rule": "Preferred, not mandatory"
+  },
+  {
+   "id": "Q7",
+   "text": "Do you replace rejected lots within 48 hours at your cost?",
+   "type": "yes_no",
+   "mandatory": true,
+   "pass_rule": "Yes"
+  },
+  {
+   "id": "Q8",
+   "text": "Do you accept 60-day payment terms from GRN?",
+   "type": "yes_no",
+   "mandatory": false,
+   "pass_rule": "Commercial, scored not gated"
+  }
+ ],
+ "vendors": [
+  {
+   "id": "V1",
+   "name": "Shree Balaji Corrugators",
+   "city": "Chakan, Pune",
+   "contact": "Prakash Deshmukh",
+   "email": "sales@shreebalaji-corr.example",
+   "format": "Excel (own template)"
+  },
+  {
+   "id": "V2",
+   "name": "Deccan Packaging Industries",
+   "city": "Hosur",
+   "contact": "K. Ramesh",
+   "email": "quotes@deccanpack.example",
+   "format": "PDF on letterhead"
+  },
+  {
+   "id": "V3",
+   "name": "Pacific Fibre Packaging (India) Pvt Ltd",
+   "city": "Sriperumbudur",
+   "contact": "Anita Menon",
+   "email": "anita.menon@pacificfibre.example",
+   "format": "Word document"
+  },
+  {
+   "id": "V4",
+   "name": "Unnati Corrugated Boxes",
+   "city": "Bhosari, Pune",
+   "contact": "Sunil Jadhav",
+   "email": "unnatiboxes@mail.example",
+   "format": "Phone photo of rate card"
+  },
+  {
+   "id": "V5",
+   "name": "Mahalaxmi Packers",
+   "city": "Chakan, Pune",
+   "contact": "Rajesh Agarwal",
+   "email": "rajesh@mahalaxmipackers.example",
+   "format": "One-line email"
+  }
+ ],
+ "lines": [
+  {
+   "id": "L01",
+   "description": "Mixer grinder jar inner carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "180 x 180 x 260 mm",
+   "dims_mm": [
+    180,
+    180,
+    260
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 150000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.157
+  },
+  {
+   "id": "L02",
+   "description": "Hand blender unit carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "320 x 110 x 90 mm",
+   "dims_mm": [
+    320,
+    110,
+    90
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 112500,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.085
+  },
+  {
+   "id": "L03",
+   "description": "Electric kettle unit carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "230 x 200 x 250 mm",
+   "dims_mm": [
+    230,
+    200,
+    250
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 137500,
+   "plant": "Hosur",
+   "spec_weight_kg": 0.191
+  },
+  {
+   "id": "L04",
+   "description": "Steam iron unit carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "300 x 140 x 160 mm",
+   "dims_mm": [
+    300,
+    140,
+    160
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 119000,
+   "plant": "Hosur",
+   "spec_weight_kg": 0.13
+  },
+  {
+   "id": "L05",
+   "description": "Spare jar carton (small)",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "150 x 150 x 200 mm",
+   "dims_mm": [
+    150,
+    150,
+    200
+   ],
+   "board_gsm": "120/100/120",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 75000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.086
+  },
+  {
+   "id": "L06",
+   "description": "Spare blade kit carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "140 x 100 x 60 mm",
+   "dims_mm": [
+    140,
+    100,
+    60
+   ],
+   "board_gsm": "120/100/120",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 100000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.032
+  },
+  {
+   "id": "L07",
+   "description": "Toaster unit carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "300 x 200 x 210 mm",
+   "dims_mm": [
+    300,
+    200,
+    210
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 87500,
+   "plant": "Hosur",
+   "spec_weight_kg": 0.201
+  },
+  {
+   "id": "L08",
+   "description": "Sandwich maker unit carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "280 x 260 x 110 mm",
+   "dims_mm": [
+    280,
+    260,
+    110
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 69000,
+   "plant": "Hosur",
+   "spec_weight_kg": 0.196
+  },
+  {
+   "id": "L09",
+   "description": "Induction cooktop unit carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "390 x 310 x 100 mm",
+   "dims_mm": [
+    390,
+    310,
+    100
+   ],
+   "board_gsm": "180/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 81000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.314
+  },
+  {
+   "id": "L10",
+   "description": "Accessory pouch outer carton",
+   "type": "Regular slotted carton",
+   "ply": 3,
+   "dimensions": "250 x 180 x 120 mm",
+   "dims_mm": [
+    250,
+    180,
+    120
+   ],
+   "board_gsm": "120/100/120",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "Plain",
+   "uom": "box",
+   "annual_qty": 50000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.103
+  },
+  {
+   "id": "L11",
+   "description": "Mixer grinder master (4 units)",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "460 x 380 x 320 mm",
+   "dims_mm": [
+    460,
+    380,
+    320
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 37500,
+   "plant": "Chakan",
+   "spec_weight_kg": 1.03
+  },
+  {
+   "id": "L12",
+   "description": "Mixer grinder export master (2 units)",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "420 x 250 x 330 mm",
+   "dims_mm": [
+    420,
+    250,
+    330
+   ],
+   "board_gsm": "200/150/150/150/200",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 22500,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.786
+  },
+  {
+   "id": "L13",
+   "description": "Kettle shipper (6 units)",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "620 x 420 x 270 mm",
+   "dims_mm": [
+    620,
+    420,
+    270
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 24000,
+   "plant": "Hosur",
+   "spec_weight_kg": 1.252
+  },
+  {
+   "id": "L14",
+   "description": "Iron shipper (8 units)",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "610 x 330 x 340 mm",
+   "dims_mm": [
+    610,
+    330,
+    340
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 15500,
+   "plant": "Hosur",
+   "spec_weight_kg": 1.101
+  },
+  {
+   "id": "L15",
+   "description": "Toaster shipper (4 units)",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "610 x 410 x 230 mm",
+   "dims_mm": [
+    610,
+    410,
+    230
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 22000,
+   "plant": "Hosur",
+   "spec_weight_kg": 1.139
+  },
+  {
+   "id": "L16",
+   "description": "Ceiling fan carton (single)",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "720 x 180 x 180 mm",
+   "dims_mm": [
+    720,
+    180,
+    180
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 106000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.567
+  },
+  {
+   "id": "L17",
+   "description": "Pedestal fan carton",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "560 x 360 x 230 mm",
+   "dims_mm": [
+    560,
+    360,
+    230
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 52500,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.949
+  },
+  {
+   "id": "L18",
+   "description": "Table fan carton",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "430 x 260 x 450 mm",
+   "dims_mm": [
+    430,
+    260,
+    450
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 47500,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.862
+  },
+  {
+   "id": "L19",
+   "description": "Wall fan carton",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "450 x 210 x 450 mm",
+   "dims_mm": [
+    450,
+    210,
+    450
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 32500,
+   "plant": "Hosur",
+   "spec_weight_kg": 0.767
+  },
+  {
+   "id": "L20",
+   "description": "Air cooler motor carton",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "350 x 300 x 280 mm",
+   "dims_mm": [
+    350,
+    300,
+    280
+   ],
+   "board_gsm": "180/120/150/120/180",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 27500,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.664
+  },
+  {
+   "id": "L21",
+   "description": "Water heater (15L) carton",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "420 x 400 x 540 mm",
+   "dims_mm": [
+    420,
+    400,
+    540
+   ],
+   "board_gsm": "200/150/150/150/200",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 30000,
+   "plant": "Hosur",
+   "spec_weight_kg": 1.551
+  },
+  {
+   "id": "L22",
+   "description": "Microwave oven carton (20L)",
+   "type": "Regular slotted carton",
+   "ply": 5,
+   "dimensions": "520 x 420 x 340 mm",
+   "dims_mm": [
+    520,
+    420,
+    340
+   ],
+   "board_gsm": "200/150/150/150/200",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "2 colour flexo",
+   "uom": "box",
+   "annual_qty": 37500,
+   "plant": "Hosur",
+   "spec_weight_kg": 1.434
+  },
+  {
+   "id": "L23",
+   "description": "Die-cut tray, mixer jar set",
+   "type": "Die-cut tray",
+   "ply": 3,
+   "dimensions": "440 x 360 x 80 mm",
+   "dims_mm": [
+    440,
+    360,
+    80
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "Plain",
+   "uom": "piece",
+   "annual_qty": 175000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.159
+  },
+  {
+   "id": "L24",
+   "description": "Die-cut tray, kettle base",
+   "type": "Die-cut tray",
+   "ply": 3,
+   "dimensions": "220 x 200 x 70 mm",
+   "dims_mm": [
+    220,
+    200,
+    70
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "Plain",
+   "uom": "piece",
+   "annual_qty": 137500,
+   "plant": "Hosur",
+   "spec_weight_kg": 0.065
+  },
+  {
+   "id": "L25",
+   "description": "Partition set, 4-cell (mixer master)",
+   "type": "Partition set",
+   "ply": 3,
+   "dimensions": "440 x 360 x 300 mm",
+   "dims_mm": [
+    440,
+    360,
+    300
+   ],
+   "board_gsm": "120/100/120",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "Plain",
+   "uom": "piece",
+   "annual_qty": 150000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.2
+  },
+  {
+   "id": "L26",
+   "description": "Corrugated pad 600x400",
+   "type": "Flat pad",
+   "ply": 3,
+   "dimensions": "600 x 400 mm",
+   "dims_mm": [
+    600,
+    400,
+    0
+   ],
+   "board_gsm": "120/100/120",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "Plain",
+   "uom": "piece",
+   "annual_qty": 300000,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.092
+  },
+  {
+   "id": "L27",
+   "description": "Edge protector sleeve, fan carton",
+   "type": "Edge sleeve",
+   "ply": 3,
+   "dimensions": "700 x 160 mm",
+   "dims_mm": [
+    700,
+    160,
+    0
+   ],
+   "board_gsm": "150/120/150",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "Plain",
+   "uom": "piece",
+   "annual_qty": 212500,
+   "plant": "Chakan",
+   "spec_weight_kg": 0.053
+  },
+  {
+   "id": "L28",
+   "description": "Heavy-duty 7-ply, air cooler body",
+   "type": "Regular slotted carton",
+   "ply": 7,
+   "dimensions": "620 x 450 x 980 mm",
+   "dims_mm": [
+    620,
+    450,
+    980
+   ],
+   "board_gsm": "200/150/150/150/150/150/200",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 17500,
+   "plant": "Chakan",
+   "spec_weight_kg": 4.207
+  },
+  {
+   "id": "L29",
+   "description": "Heavy-duty 7-ply, water heater 25L",
+   "type": "Regular slotted carton",
+   "ply": 7,
+   "dimensions": "480 x 460 x 640 mm",
+   "dims_mm": [
+    480,
+    460,
+    640
+   ],
+   "board_gsm": "200/150/150/150/150/150/200",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 14000,
+   "plant": "Hosur",
+   "spec_weight_kg": 2.849
+  },
+  {
+   "id": "L30",
+   "description": "Heavy-duty 7-ply, export pallet box",
+   "type": "Regular slotted carton",
+   "ply": 7,
+   "dimensions": "1100 x 900 x 700 mm",
+   "dims_mm": [
+    1100,
+    900,
+    700
+   ],
+   "board_gsm": "230/150/180/150/180/150/230",
+   "kraft": "Natural kraft, BF 18",
+   "printing": "1 colour flexo",
+   "uom": "box",
+   "annual_qty": 3000,
+   "plant": "Chakan",
+   "spec_weight_kg": 9.506
+  }
+ ]
+}

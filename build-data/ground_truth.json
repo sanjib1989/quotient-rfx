@@ -1,0 +1,906 @@
+{
+ "USDINR_used_by_vendor_V3": 88.0,
+ "vendors": {
+  "V1": {
+   "L01": {
+    "price": 7.82,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L02": {
+    "price": 5.18,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L03": {
+    "price": 8.86,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra",
+    "offered_board_gsm": "120/90/120",
+    "spec_deviation": true
+   },
+   "L04": {
+    "price": 7.57,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L05": {
+    "price": 4.57,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L06": {
+    "price": 2.14,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L07": {
+    "price": 9.57,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra",
+    "offered_board_gsm": "120/90/120",
+    "spec_deviation": true
+   },
+   "L08": {
+    "price": 9.95,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L09": {
+    "price": 15.84,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L10": {
+    "price": 4.55,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L11": {
+    "price": 47.45,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L12": {
+    "price": 39.62,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L13": {
+    "price": 57.45,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L14": {
+    "price": 47.38,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra",
+    "offered_board_gsm": "140/90/120/90/140",
+    "spec_deviation": true
+   },
+   "L15": {
+    "price": 52.04,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L16": {
+    "price": 28.85,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L17": {
+    "price": 44.6,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L18": {
+    "price": 38.83,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra",
+    "offered_board_gsm": "140/90/120/90/140",
+    "spec_deviation": true
+   },
+   "L19": {
+    "price": 36.28,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L20": {
+    "price": 31.97,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L21": {
+    "price": 75.73,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L22": {
+    "price": 69.19,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L23": {
+    "price": 7.51,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L24": {
+    "price": 3.08,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L25": {
+    "price": 8.73,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L26": {
+    "price": 4.1,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L27": {
+    "price": 2.25,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L28": {
+    "price": 212.74,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L29": {
+    "price": 141.24,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   },
+   "L30": {
+    "price": 496.69,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "extra"
+   }
+  },
+  "V2": {
+   "L01": {
+    "price": 7.84,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L02": {
+    "price": 4.99,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L03": {
+    "price": 9.43,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L04": {
+    "price": 7.28,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L05": {
+    "price": 448.0,
+    "unit": "per 100 nos",
+    "currency": "INR",
+    "per_unit_inr": 4.48
+   },
+   "L06": {
+    "price": 205.0,
+    "unit": "per 100 nos",
+    "currency": "INR",
+    "per_unit_inr": 2.05
+   },
+   "L07": {
+    "price": 10.38,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L08": {
+    "price": 10.36,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L09": {
+    "price": 14.93,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L10": {
+    "price": 437.0,
+    "unit": "per 100 nos",
+    "currency": "INR",
+    "per_unit_inr": 4.37
+   },
+   "L11": {
+    "price": 48.29,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L12": {
+    "price": 39.08,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L13": {
+    "price": 56.89,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L14": {
+    "price": 50.29,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L15": {
+    "price": 51.47,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L16": {
+    "price": 27.86,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L17": {
+    "price": 44.93,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L18": {
+    "price": 40.14,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L19": {
+    "price": 36.34,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L20": {
+    "price": 29.88,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L21": {
+    "price": 71.37,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L22": {
+    "price": 70.25,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L23": {
+    "price": 7.41,
+    "unit": "per piece",
+    "currency": "INR"
+   },
+   "L24": {
+    "price": 2.94,
+    "unit": "per piece",
+    "currency": "INR"
+   },
+   "L25": {
+    "price": 891.0,
+    "unit": "per 100 nos",
+    "currency": "INR",
+    "per_unit_inr": 8.91
+   },
+   "L26": {
+    "price": 391.0,
+    "unit": "per 100 nos",
+    "currency": "INR",
+    "per_unit_inr": 3.91
+   },
+   "L27": {
+    "price": 223.0,
+    "unit": "per 100 nos",
+    "currency": "INR",
+    "per_unit_inr": 2.23
+   },
+   "L28": {
+    "price": 198.98,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L29": {
+    "price": 136.45,
+    "unit": "per box",
+    "currency": "INR"
+   },
+   "L30": {
+    "price": 455.83,
+    "unit": "per box",
+    "currency": "INR"
+   }
+  },
+  "V3": {
+   "L01": {
+    "price": 90.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 7.92
+   },
+   "L02": {
+    "price": 65.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 5.764
+   },
+   "L03": {
+    "price": 117.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 10.296
+   },
+   "L04": {
+    "price": 85.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 7.524
+   },
+   "L05": {
+    "price": 55.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 4.84
+   },
+   "L06": {
+    "price": 27.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 2.376
+   },
+   "L07": {
+    "price": 122.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 10.78
+   },
+   "L08": {
+    "price": 124.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 10.956
+   },
+   "L09": {
+    "price": 182.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 16.016
+   },
+   "L10": {
+    "price": 54.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 4.796
+   },
+   "L11": {
+    "price": 592.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 52.096
+   },
+   "L12": {
+    "price": 477.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 41.976
+   },
+   "L13": {
+    "price": 727.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 64.02
+   },
+   "L14": {
+    "price": 627.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 55.22
+   },
+   "L15": {
+    "price": 667.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 58.74
+   },
+   "L16": {
+    "price": 333.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 29.304
+   },
+   "L17": {
+    "price": 546.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 48.048
+   },
+   "L18": {
+    "price": 522.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 45.98
+   },
+   "L19": {
+    "price": 451.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 39.688
+   },
+   "L20": {
+    "price": 391.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 34.408
+   },
+   "L21": {
+    "price": 874.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 76.956
+   },
+   "L22": {
+    "price": 852.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 75.02
+   },
+   "L23": {
+    "price": 91.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 8.008
+   },
+   "L24": {
+    "price": 36.0,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 3.168
+   },
+   "L25": {
+    "price": 108.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 9.548
+   },
+   "L26": {
+    "price": 48.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 4.268
+   },
+   "L27": {
+    "price": 27.5,
+    "unit": "per 1000 pcs",
+    "currency": "USD",
+    "per_unit_inr_at_88": 2.42
+   }
+  },
+  "V4": {
+   "L01": {
+    "price": 8.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 7.2
+   },
+   "L02": {
+    "price": 5.75,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 4.87
+   },
+   "L03": {
+    "price": 11.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 9.32
+   },
+   "L04": {
+    "price": 8.25,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 6.99
+   },
+   "L05": {
+    "price": 5.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 4.24
+   },
+   "L06": {
+    "price": 2.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 2.12
+   },
+   "L07": {
+    "price": 11.75,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 9.96
+   },
+   "L08": {
+    "price": 11.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 9.75
+   },
+   "L09": {
+    "price": 17.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 14.41,
+    "smudged": true
+   },
+   "L10": {
+    "price": 5.25,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 4.45
+   },
+   "L11": {
+    "price": 54.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 45.76
+   },
+   "L12": {
+    "price": 42.75,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 36.23
+   },
+   "L13": {
+    "price": 66.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 56.36
+   },
+   "L14": {
+    "price": 56.75,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 48.09
+   },
+   "L15": {
+    "price": 59.25,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 50.21
+   },
+   "L16": {
+    "price": 30.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 25.85,
+    "printed_price_struck_out": 31.75,
+    "handwritten": true
+   },
+   "L17": {
+    "price": 53.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 44.92
+   },
+   "L18": {
+    "price": 45.75,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 38.77
+   },
+   "L19": {
+    "price": 43.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 36.44
+   },
+   "L20": {
+    "price": 35.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 29.66
+   },
+   "L21": {
+    "price": 84.75,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 71.82,
+    "smudged": true
+   },
+   "L22": {
+    "price": 78.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 66.53
+   },
+   "L23": {
+    "price": 8.25,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 6.99
+   },
+   "L24": {
+    "price": 3.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 2.97
+   },
+   "L25": {
+    "price": 10.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 8.47
+   },
+   "L26": {
+    "price": 4.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 3.81
+   },
+   "L27": {
+    "price": 2.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 2.12
+   },
+   "L28": {
+    "price": 237.0,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 200.85
+   },
+   "L29": {
+    "price": 158.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 134.32
+   },
+   "L30": {
+    "price": 537.5,
+    "unit": "per box",
+    "currency": "INR",
+    "gst": "included 18%",
+    "ex_gst": 455.51
+   }
+  },
+  "V5": {
+   "L01": {
+    "rate_per_kg": 38,
+    "derived_per_box": 5.97,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L02": {
+    "rate_per_kg": 38,
+    "derived_per_box": 3.23,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L03": {
+    "rate_per_kg": 38,
+    "derived_per_box": 7.26,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L04": {
+    "rate_per_kg": 38,
+    "derived_per_box": 4.94,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L05": {
+    "rate_per_kg": 38,
+    "derived_per_box": 3.27,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L06": {
+    "rate_per_kg": 38,
+    "derived_per_box": 1.22,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L07": {
+    "rate_per_kg": 38,
+    "derived_per_box": 7.64,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L08": {
+    "rate_per_kg": 38,
+    "derived_per_box": 7.45,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L09": {
+    "rate_per_kg": 38,
+    "derived_per_box": 11.93,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L10": {
+    "rate_per_kg": 38,
+    "derived_per_box": 3.91,
+    "currency": "INR",
+    "basis": "₹38/kg (3-ply)"
+   },
+   "L11": {
+    "rate_per_kg": 42,
+    "derived_per_box": 43.26,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L12": {
+    "rate_per_kg": 42,
+    "derived_per_box": 33.01,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L13": {
+    "rate_per_kg": 42,
+    "derived_per_box": 52.58,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L14": {
+    "rate_per_kg": 42,
+    "derived_per_box": 46.24,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L15": {
+    "rate_per_kg": 42,
+    "derived_per_box": 47.84,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L16": {
+    "rate_per_kg": 42,
+    "derived_per_box": 23.81,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L17": {
+    "rate_per_kg": 42,
+    "derived_per_box": 39.86,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L18": {
+    "rate_per_kg": 42,
+    "derived_per_box": 36.2,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L19": {
+    "rate_per_kg": 42,
+    "derived_per_box": 32.21,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L20": {
+    "rate_per_kg": 42,
+    "derived_per_box": 27.89,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L21": {
+    "rate_per_kg": 42,
+    "derived_per_box": 65.14,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L22": {
+    "rate_per_kg": 42,
+    "derived_per_box": 60.23,
+    "currency": "INR",
+    "basis": "₹42/kg (5-ply)"
+   },
+   "L23": {
+    "price": 7.24,
+    "currency": "INR",
+    "basis": "same as last year (FY26 contract)"
+   },
+   "L24": {
+    "price": 2.91,
+    "currency": "INR",
+    "basis": "same as last year (FY26 contract)"
+   },
+   "L25": {
+    "price": 8.33,
+    "currency": "INR",
+    "basis": "same as last year (FY26 contract)"
+   },
+   "L26": {
+    "price": 3.89,
+    "currency": "INR",
+    "basis": "same as last year (FY26 contract)"
+   },
+   "L27": {
+    "price": null,
+    "basis": "'same as last year' but no FY26 price on file: unresolved"
+   },
+   "L28": {
+    "price": 202.7,
+    "currency": "INR",
+    "basis": "same as last year (FY26 contract)"
+   },
+   "L29": {
+    "price": 135.03,
+    "currency": "INR",
+    "basis": "same as last year (FY26 contract)"
+   },
+   "L30": {
+    "price": 455.71,
+    "currency": "INR",
+    "basis": "same as last year (FY26 contract)"
+   }
+  }
+ }
+}
