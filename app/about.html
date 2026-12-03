@@ -19,6 +19,9 @@
 <h2>The one design rule</h2>
 <p>The model reads and reasons. Code does arithmetic. The extraction step reports what the vendor wrote, in the vendor's own unit and currency, with a verbatim quote and where it found it. It never converts anything. Conversion (per 100, per 1000, per kg via spec board weight, USD, GST-inclusive, freight, discounts) happens in <code>lib/normalize.js</code>, which the browser and the analyst share, so the grid and the chat can never disagree about a number.</p>
 
+<h2>The problem behind the brief</h2>
+<p>A quote is a price for today; a rate contract buys twelve months. In the demo no vendor commits beyond February, and three tie prices to "paper rate" or say nothing. The Award page reads each vendor's price-hold terms (with the quote that supports each rule) and replays the year month by month under paper and rupee scenarios. A 25% kraft spike adds about ₹50 lakh to every award; the cheapest-today awards get nothing back when paper falls. The recommended fix, a two-way quarterly index clause on the paper share, is shown with its effect, and the co-pilot now writes it into new RFxs.</p>
+
 <h2>What earns the buyer's trust</h2>
 <ul>
   <li><b>Every price is clickable to its source.</b> The vendor's words, the file and location, the conversion steps, and the flags. For photos, the panel crops to the row the model says it read.</li>

@@ -13,6 +13,7 @@ const routes = {
   "/api/copilot": (await import("./api/copilot.js")).default,
   "/api/clarify": (await import("./api/clarify.js")).default,
   "/api/negotiate": (await import("./api/negotiate.js")).default,
+  "/api/terms": (await import("./api/terms.js")).default,
 };
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".pdf": "application/pdf", ".svg": "image/svg+xml",
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".eml": "text/plain; charset=utf-8" };
@@ -21,6 +22,12 @@ const PORT = Number(process.env.PORT || 4410);
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   if (routes[url.pathname]) return routes[url.pathname](req, res);
+  if (url.pathname === "/__save-terms" && req.method === "POST") {
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile(join(root, "data/terms_snapshot.json"), Buffer.concat(chunks));
+    return res.end("saved");
+  }
   if (url.pathname === "/__save-clarify" && req.method === "POST") {
     // dev only: saves recorded clarification reads so the demo can replay them without the API
     const chunks = []; for await (const c of req) chunks.push(c);

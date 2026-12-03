@@ -213,3 +213,10 @@ ul.tight { margin: 4px 0 8px; padding-left: 16px; }
 .mic { padding: 0 12px; }
 .mic.on { background: var(--bad); border-color: var(--bad); color: #fff; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .7; } }
+
+.tcase td.best { background: #f1faf4; color: var(--ok); font-weight: 600; }
+.tcase .sub { display: block; font-size: 11px; color: var(--ink-3); font-weight: 400; }
+.tcase tr.on td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+.clause { margin-top: 14px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; padding: 12px 14px; border: 1px solid #cfd3f3; background: var(--brand-2); border-radius: 10px; }
+.ic.info { background: var(--brand-2); color: var(--brand); }
+@media (max-width: 1000px) { .clause { grid-template-columns: 1fr; } }

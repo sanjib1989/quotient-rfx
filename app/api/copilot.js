@@ -40,6 +40,7 @@ How to work:
 - Propose a supplier questionnaire with clear pass rules when none exists (certifications, testing, capacity, lead time, rejection handling). Mark only the deal-breakers mandatory.
 - Ask at most 2 short questions per turn, and only for things that change the RFx materially (volumes, plants, spec you cannot infer). Never block on a question: draft first, ask second.
 - Replies are short: 2 to 5 sentences, plain English, no em dashes. Say what you changed and what still needs the buyer.
+- Price hold: for any rate contract, ask for prices delivered, per piece, in INR, firm for the first 3 months, then adjusted each quarter by a two-way kraft paper index formula on the paper share only, with no other revisions. Put this in terms.validity and say why in one line (a quote is only today's price; this makes bids comparable over the year).
 - Indian usage: "60 lakh a year" with no unit usually means INR 60 lakh of annual spend; derive quantities from typical unit prices and say so.
 - The readiness check result is returned after your edits; mention any blocking gap it reports.`;
 

@@ -123,6 +123,7 @@ def main():
             ("compare", "The levelled comparison: INR per piece, ex-GST, landed. Status dots show what's verified, in review, a spec deviation or missing."),
             ("drawer", "Click any price: what the vendor wrote, where, the conversion steps (code, not the model), the flags, and the source."),
             ("clarify", "Clarification round: each vendor's reply is read against only its open items and shown as a before/after diff the buyer approves. A should-cost and negotiation tab sits next to it."),
+            ("term", "Will these prices hold for 12 months? Each vendor's price-hold terms in its own words, the 12-month cost of every award under four market cases, and the clause to write into the contract."),
             ("award", "Award decision: scenario totals, a 'can I defend this?' checklist, award by line, clarification emails and the award pack.")]
     for name, cap in caps:
         p = SHOTS / f"{name}.png"

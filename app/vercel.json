@@ -18,6 +18,9 @@
     "api/negotiate.js": {
       "maxDuration": 120,
       "includeFiles": "data/**"
+    },
+    "api/terms.js": {
+      "maxDuration": 120
     }
   },
   "headers": [

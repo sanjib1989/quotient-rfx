@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { client, MODEL, readBody, send, noKey, costUsd, addUsage, apiError } from "../lib/claude.js";
 import { buildComparison, runScenario, scoreVendors, QUALITY_LABEL } from "../lib/normalize.js";
 import { normaliseRfx, EMPTY_HISTORY } from "../lib/rfx.js";
+import { contractTermCost, RECOMMENDED_RULE } from "../lib/contractterm.js";
+import { DEFAULT_SC } from "../lib/shouldcost.js";
 
 const DEMO_RFX = JSON.parse(await readFile(join(process.cwd(), "data/rfx.json"), "utf8"));
 const DEMO_HISTORY = JSON.parse(await readFile(join(process.cwd(), "data/history.json"), "utf8"));
@@ -50,6 +52,14 @@ const TOOLS = [
     input_schema: { type: "object", additionalProperties: false, properties: {
       weights: { type: "object", additionalProperties: false, properties: { cost: { type: "number" }, quality: { type: "number" }, delivery: { type: "number" } } },
       vendor_ids: { type: "array", items: { type: "string" }, description: "Score only these vendors (changes the common cost basket)" },
+    } },
+  },
+  {
+    name: "contract_term_cost",
+    description: "12-month cost of an award scenario under each vendor's price-hold terms (firm period, paper pass-through, USD exposure, billing weight), replayed month by month under four market cases: paper flat, +10%, spike +25% (rupee 92), -10%. Also shows the same award under the recommended two-way index clause. Use for 'what if paper prices rise', 'will these prices hold', 'which award is safest over the year'. Needs the price-hold terms to have been read on the Award page. To compare awards, call it once per award and quote each result; do not compute gaps between results yourself.",
+    input_schema: { type: "object", additionalProperties: false, required: ["name", "strategy"], properties: {
+      name: { type: "string" }, strategy: { type: "string", enum: ["lowest_per_line", "single_vendor"] }, single_vendor_id: { type: "string" },
+      quality_gate: { type: "string", enum: ["any", "cleared_only", "cleared_or_provisional"] },
     } },
   },
   {
@@ -170,6 +180,18 @@ export default async function handler(req, res) {
         lines_covered: `${r.lines_covered}/${r.lines_total}`, uncovered_lines: r.uncovered_lines, eligible_vendors: r.eligible_vendors, by_vendor: r.by_vendor,
         unverified_cells_used: r.unverified_cells_used, spec_offers_excluded: r.spec_offers_excluded, warnings: r.warnings, assumptions: r.assumptions, lines: compactLines,
         row_sets: { lines: "line_id, description, plant, annual_qty, vendor, vendor_id, price_inr, annual_value_inr, fy26_price_inr, change_vs_fy26_pct, cell_status", by_vendor: "vendor, vendor_id, lines, annual_value_inr, annual_value_lakh, share_pct, quality" } };
+    }
+    if (name === "contract_term_cost") {
+      if (!state.price_terms) return { error: "Price-hold terms have not been read yet. Tell the buyer to click 'Read price-hold terms' on the Award page." };
+      const r = runScenario(baseCmp, R, history, input);
+      const sc = { ...DEFAULT_SC, ...(state.should_cost || {}) };
+      const now = contractTermCost(r.lines, R, state.price_terms, { fx0: baseCmp.assumptions.fx_usd_inr, scParams: sc });
+      const rec = contractTermCost(r.lines, R, state.price_terms, { fx0: baseCmp.assumptions.fx_usd_inr, scParams: sc, ruleOverride: RECOMMENDED_RULE });
+      const rows = now.cases.map((c) => ({ case: c.name, total_cr: Math.round(c.total_inr / 1e5) / 100, vs_quote_lakh: Math.round(c.vs_quote_inr / 1e3) / 100, with_index_clause_cr: Math.round(rec.cases.find((x) => x.id === c.id).total_inr / 1e5) / 100 }));
+      const id = store("term", input, { name: `${r.name}: 12-month cost`, rows, lines: r.lines });
+      return { result_id: id, award: r.name, quote_today_cr: Math.round(now.quote_total_inr / 1e5) / 100, cases: rows, worst_case: now.worst_case.name,
+        vendor_terms: Object.fromEntries(r.by_vendor.map((b) => [b.vendor_id, state.price_terms[b.vendor_id] ? { firm_months: state.price_terms[b.vendor_id].firm_months, pass_through: state.price_terms[b.vendor_id].pass_through, fx_linked: state.price_terms[b.vendor_id].fx_linked } : "not read"])),
+        row_keys: "case, total_cr, vs_quote_lakh, with_index_clause_cr" };
     }
     if (name === "score_vendors") {
       const r = scoreVendors(baseCmp, R, input);

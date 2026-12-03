@@ -1,5 +1,6 @@
 import { normaliseRfx, EMPTY_HISTORY } from "/lib/rfx.js";
 import { shouldCost, negotiationTargets, DEFAULT_SC } from "/lib/shouldcost.js";
+import { contractTermCost, MARKET_CASES, RECOMMENDED_RULE, ruleLabel } from "/lib/contractterm.js";
 import { buildComparison, runScenario, scoreVendors, SCORE_RULES, DEFAULT_ASSUMPTIONS, QUALITY_LABEL } from "/lib/normalize.js";
 
 // ------------------------------------------------------------------ data + state
@@ -24,9 +25,9 @@ const DEMO = {
 };
 
 const KEY = "quotient.state.v1";
-const WS_KEYS = ["clar", "nego", "sc", "extractions", "extMeta", "files", "overrides", "audit", "assumptions", "ask", "uploads", "award", "clarify"];
-const blankWs = () => ({ clar: {}, nego: {}, sc: {}, extractions: {}, extMeta: {}, files: {}, overrides: {}, audit: [], assumptions: {}, ask: [], uploads: [], award: { preset: "cleared_only" }, clarify: {} });
-const blank = () => ({ active: "demo", stash: {}, publishedRfx: null, clar: {}, nego: {}, sc: {}, extractions: {}, extMeta: {}, files: {}, overrides: {}, audit: [], assumptions: {}, ask: [], copilot: { messages: [], draft: null }, uploads: [], award: { preset: "cleared_only" }, clarify: {} });
+const WS_KEYS = ["terms", "clar", "nego", "sc", "extractions", "extMeta", "files", "overrides", "audit", "assumptions", "ask", "uploads", "award", "clarify"];
+const blankWs = () => ({ terms: null, clar: {}, nego: {}, sc: {}, extractions: {}, extMeta: {}, files: {}, overrides: {}, audit: [], assumptions: {}, ask: [], uploads: [], award: { preset: "cleared_only" }, clarify: {} });
+const blank = () => ({ active: "demo", stash: {}, publishedRfx: null, terms: null, clar: {}, nego: {}, sc: {}, extractions: {}, extMeta: {}, files: {}, overrides: {}, audit: [], assumptions: {}, ask: [], copilot: { messages: [], draft: null }, uploads: [], award: { preset: "cleared_only" }, clarify: {} });
 let S = (() => { try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return blank(); } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn("state not saved", e); } };
 
@@ -636,13 +637,77 @@ async function ask(q) {
   S.ask.push({ q }); busy.ask = true; save(); renderAsk();
   const t = S.ask[S.ask.length - 1];
   try {
-    t.a = await api("/api/ask", { question: q, history, state: { extractions: S.extractions, overrides: S.overrides, assumptions: S.assumptions, extra_vendors: S.uploads }, ...rfxBody() });
+    t.a = await api("/api/ask", { question: q, history, state: { extractions: S.extractions, overrides: S.overrides, assumptions: S.assumptions, extra_vendors: S.uploads, price_terms: S.terms?.rules || null, should_cost: S.sc }, ...rfxBody() });
   } catch (e) { t.err = e.message; }
   busy.ask = false; save(); if (view === "ask") renderAsk();
   document.querySelectorAll("#chat .msg.user")[S.ask.length - 1]?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 // ------------------------------------------------------------------ 5. Award
+// ---------- 12-month view: will these prices hold?
+let TERMS_SNAP = null;
+function termTexts(vid) {
+  const ext = S.extractions[vid] || {}, c = ext.commercial || {};
+  const t = [];
+  const add = (source, text) => { if (text && String(text).trim()) t.push({ source, text: String(text).slice(0, 1500) }); };
+  add("price variation clause", c.price_variation_clause); add("validity", c.validity_text); add("payment", c.payment_terms_text);
+  add("quote date", ext.quote_date); add("currencies quoted", [...new Set((ext.lines || []).map((l) => `${l.currency} ${l.price_unit}`))].join(", "));
+  for (const f of S.files[vid] || []) if (f.text && f.text.length < 2500) add(f.name, f.text);
+  for (const i of ext.issues || []) if (/valid|paper|kraft|price (variation|change)|usd|exchange|rbi|weight|per kg|revis/i.test(i.text)) add("extraction issue", i.text);
+  return t;
+}
+function termScenarios(cmp) {
+  const opts = [["cleared_only", PRESETS.cleared_only], ["cleared_or_provisional", PRESETS.cleared_or_provisional], ["any", PRESETS.any],
+    ...cmp.vendors.map((v) => [`single:${v}`, { name: `Single vendor: ${shortName(v)}`, strategy: "single_vendor", single_vendor_id: v }])];
+  return opts.map(([k, o]) => [k, runScenario(cmp, rfxWithUploads(), HISTORY, { ...o, include_spec_deviations: !!S.award.include_spec })]).filter(([, r]) => r.lines_covered === r.lines_total);
+}
+function termCard(cmp, sel) {
+  const t = S.terms;
+  const head = `<div class="row"><h3 style="margin:0">Will these prices hold for 12 months?</h3><span style="flex:1"></span>${t?.meta ? `<span class="tiny muted">Terms read by AI · $${(t.meta.cost_usd || 0).toFixed(3)}</span>` : ""}</div>
+    <p class="small" style="margin:6px 0 10px">This is a 12-month rate contract, but a quote is only a price for today. Each vendor's own words decide how long their price holds and what moves it. Code then replays the year month by month under four paper-price and exchange-rate cases.</p>`;
+  if (!t?.rules) return `<div class="card termcard" style="margin-top:14px">${head}${busy.terms ? '<div class="row small"><span class="spin"></span> Reading every vendor\'s validity, price-variation and currency terms…</div>' : `<div class="row"><button class="btn primary" id="t-read">Read price-hold terms with AI</button>${isDemo() ? '<button class="btn" id="t-rec">Recorded</button>' : ""}</div>`}</div>`;
+  const ev = (x) => x === "found" ? '<span class="pill ok">In source</span>' : x === "not_found" ? '<span class="pill bad">Not found</span>' : '<span class="pill">Nothing stated</span>';
+  const rulesRows = cmp.vendors.map((v) => { const x = t.rules[v]; return `<tr><td><b>${esc(shortName(v))}</b></td><td>${esc(ruleLabel(x))}${x?.conditional_terms?.length ? `<div class="tiny muted">${x.conditional_terms.map(esc).join("; ")}</div>` : ""}</td><td class="small"><span class="mono">${x?.evidence_quote ? `"${esc(x.evidence_quote)}"` : ""}</span> ${ev(x?.evidence_check)}<div class="tiny muted">${esc(x?.reason || "")}</div></td></tr>`; }).join("");
+  const scen = termScenarios(cmp).map(([k, r]) => [k, r, contractTermCost(r.lines, rfxWithUploads(), t.rules, { fx0: cmp.assumptions.fx_usd_inr, scParams: scParams() })]);
+  const col = (id) => Math.min(...scen.map(([, , c]) => id === "quote" ? c.quote_total_inr : id === "worst" ? c.worst_case.total_inr : c.cases.find((x) => x.id === id).total_inr));
+  const mins = Object.fromEntries(["quote", ...MARKET_CASES.map((m) => m.id), "worst"].map((id) => [id, col(id)]));
+  const cell = (v, id, d) => `<td class="num ${v === mins[id] ? "best" : ""}">${crore(v)}${d != null ? `<span class="sub">${d > 0 ? "+" + lakh(d) : d < 0 ? "−" + lakh(-d) : "no change"}</span>` : ""}</td>`;
+  const cheapToday = scen.find(([, , c]) => c.quote_total_inr === mins.quote);
+  const cheapWorst = scen.find(([, , c]) => c.worst_case.total_inr === mins.worst);
+  const flip = cheapToday && cheapWorst && cheapToday[0] !== cheapWorst[0];
+  // recommended clause on the selected scenario
+  const selR = sel; const now = contractTermCost(selR.lines, rfxWithUploads(), t.rules, { fx0: cmp.assumptions.fx_usd_inr, scParams: scParams() });
+  const rec = contractTermCost(selR.lines, rfxWithUploads(), t.rules, { fx0: cmp.assumptions.fx_usd_inr, scParams: scParams(), ruleOverride: RECOMMENDED_RULE });
+  const fallNow = now.cases.find((c) => c.id === "fall"), fallRec = rec.cases.find((c) => c.id === "fall");
+  const spikeNow = now.cases.find((c) => c.id === "spike"), spikeRec = rec.cases.find((c) => c.id === "spike");
+  return `<div class="card termcard" style="margin-top:14px">${head}
+    <table class="t"><thead><tr><th>Vendor</th><th>What their price does after signing</th><th>What they wrote</th></tr></thead><tbody>${rulesRows}</tbody></table>
+    <h4 style="margin:16px 0 6px">12-month cost of each award, by market case</h4>
+    <div class="scroll" style="max-height:none"><table class="t tcase"><thead><tr><th>Award</th><th class="num">Quote today</th>${MARKET_CASES.map((m) => `<th class="num" title="${esc(m.note)}">${esc(m.name)}</th>`).join("")}<th class="num">Worst case</th></tr></thead><tbody>
+    ${scen.map(([k, r, c]) => `<tr class="${k === S.award.preset ? "on" : ""}"><td><b>${esc(r.name)}</b><div class="tiny muted">${r.by_vendor.map((b) => `${esc(shortName(b.vendor_id))} ${Math.round(b.share_pct)}%`).join(", ")}</div></td>${cell(c.quote_total_inr, "quote")}${MARKET_CASES.map((m) => { const x = c.cases.find((y) => y.id === m.id); return cell(x.total_inr, m.id, x.vs_quote_inr); }).join("")}${cell(c.worst_case.total_inr, "worst", c.worst_case.vs_quote_inr)}</tr>`).join("")}
+    </tbody></table></div>
+    <div class="small muted" style="margin-top:6px">Green = cheapest in that column. Small figures = change against the quote. Paper share per line comes from the should-cost model; "silent" and "subject to paper rate" clauses are assumed to pass increases but not decreases. Hover a case for its path.</div>
+    ${flip ? `<div class="banner warn" style="margin-top:12px"><div><b>The cheapest award today is not the cheapest if paper spikes.</b> "${esc(cheapToday[1].name)}" wins on today's quotes, but "${esc(cheapWorst[1].name)}" has the lowest worst case.</div></div>` : ""}
+    <div class="clause"><div><b>Write this into the contract</b><div class="small" style="margin-top:4px">Prices firm for the first 3 months. Then, each quarter, price = base price × (1 + paper share × change in the kraft paper index), in both directions, with the paper share fixed per line at award from the should-cost. Quote in INR, delivered, per piece; no other revisions.</div></div>
+      <div class="small"><b>For "${esc(selR.name)}":</b> if paper falls 10%, you get back ${lakh(Math.max(0, fallNow.total_inr - fallRec.total_inr))} that today's clauses would let the vendors keep. If it spikes 25%, the year costs ${crore(spikeRec.total_inr)} instead of ${crore(spikeNow.total_inr)}${spikeRec.total_inr > spikeNow.total_inr ? " (a little more, because firm-price vendors would move too; you trade that for a predictable two-way formula)" : ""}. The co-pilot now asks for this clause in every new RFx.</div></div>
+  </div>`;
+}
+function wireTermCard() {
+  $("#t-read")?.addEventListener("click", async () => {
+    busy.terms = true; renderAward();
+    try {
+      const vendors = CMP.vendors.map((v) => ({ vendor_id: v, name: vendorName(v), currency: [...new Set((S.extractions[v]?.lines || []).map((l) => l.currency))].join("/") || "INR", texts: termTexts(v) }));
+      const j = await api("/api/terms", { vendors, rfx_terms: `${RFX.terms?.validity || ""}; ${RFX.terms?.price_basis || ""}`, contract_period: "January to December 2027" });
+      S.terms = j; S.audit.push({ at: new Date().toISOString(), what: "AI read every vendor's price-hold terms for the 12-month view" }); save();
+    } catch (e) { toast(e.message); }
+    busy.terms = false; if (view === "award") renderAward();
+  });
+  $("#t-rec")?.addEventListener("click", async () => {
+    if (!TERMS_SNAP) { try { TERMS_SNAP = await (await fetch("/data/terms_snapshot.json")).json(); } catch { return toast("No recorded terms yet"); } }
+    S.terms = TERMS_SNAP; save(); renderAward();
+  });
+}
+
 function scenarioCompare(cmp, sel) {
   const rows = [...Object.entries(PRESETS).map(([k, v]) => [k, v]), ...cmp.vendors.map((v) => [`single:${v}`, { name: `Single vendor: ${shortName(v)}`, strategy: "single_vendor", single_vendor_id: v }])];
   const res = rows.map(([k, o]) => [k, runScenario(cmp, rfxWithUploads(), HISTORY, { ...o, include_spec_deviations: !!S.award.include_spec })]);
@@ -682,6 +747,10 @@ function renderAward() {
   ];
   if (r.lines_covered === 0) checks.splice(0, 2);
   const ready = checks.every((c) => c[0]);
+  if (S.terms?.rules && r.lines_covered) {
+    const loose = r.by_vendor.filter((b) => { const x = S.terms.rules[b.vendor_id]; return !x || (x.firm_months ?? 0) < 12 && x.pass_through !== "symmetric_index"; });
+    checks.push([loose.length === 0, loose.length ? `Prices do not hold for the contract year at ${loose.map((b) => esc(shortName(b.vendor_id))).join(", ")} (see the 12-month view). Not a blocker, but write the index clause into the contract.` : "Every awarded price holds for the contract year", "advisory"]);
+  }
   $("#topright").innerHTML = `<button class="btn" id="clar">Vendor clarifications</button><button class="btn primary" id="pack">Export award pack</button>`;
   $("#page").innerHTML = `
   <div class="card"><div class="row"><b>Scenario</b><select id="psel" class="btn">
@@ -702,13 +771,15 @@ function renderAward() {
     <div class="card"><div class="muted small">Vendors</div><div class="big">${r.vendor_count}</div><div class="small muted">${r.by_vendor.map((b) => `${esc(shortName(b.vendor_id))} ${Math.round(b.share_pct)}%`).join(" · ")}</div></div>
     <div class="card"><div class="muted small">Lines covered</div><div class="big">${r.lines_covered}/${r.lines_total}</div></div></div>
   ${scenarioCompare(cmp, sel)}
-  <div class="card" style="margin-top:14px"><h3>Can I defend this award? ${ready ? '<span class="pill ok">Ready</span>' : '<span class="pill warn">Not yet</span>'}</h3>${checks.map(([ok, t]) => `<div class="gap">${ok ? ICON.ok : ICON.warn} ${t}</div>`).join("")}</div>
+  ${termCard(cmp, r)}
+  <div class="card" style="margin-top:14px"><h3>Can I defend this award? ${ready ? '<span class="pill ok">Ready</span>' : '<span class="pill warn">Not yet</span>'}</h3>${checks.map(([ok, t, adv]) => `<div class="gap">${ok ? ICON.ok : adv ? '<span class="ic info">i</span>' : ICON.warn} ${t}</div>`).join("")}</div>
   <div class="card"><h3>Award by line</h3><div class="scroll" style="max-height:none"><table class="t"><thead><tr><th>Line</th><th>Item</th><th>Plant</th><th>Vendor</th><th class="num">Price ₹</th><th class="num">Annual</th><th class="num">vs last year</th><th>Status</th></tr></thead><tbody>
     ${r.lines.map((x) => { const c = cmp.cells[`${x.vendor_id}:${x.line_id}`]; return `<tr><td>${x.line_id}</td><td>${esc(x.description)}</td><td class="small">${x.plant}</td><td>${esc(x.vendor_id ? shortName(x.vendor_id) : "Not covered")}</td><td class="num">${inr(x.price_inr)}</td><td class="num">${lakh(x.annual_value_inr)}</td><td class="num">${pct(x.change_vs_fy26_pct)}</td><td>${x.vendor_id ? `<a href="#" data-cell="${x.vendor_id}:${x.line_id}">${statusPill(x.cell_status, c?.accepted)}</a>` : ""}</td></tr>`; }).join("")}
   </tbody></table></div></div>
   <div class="card"><h3>Decision log</h3>${S.audit.length ? S.audit.slice(-15).reverse().map((h) => `<div class="tiny muted">${new Date(h.at).toLocaleString()} · ${esc(h.what)}</div>`).join("") : '<div class="small muted">No buyer actions yet.</div>'}</div>`;
   $("#pspec").addEventListener("change", (e) => { S.award = { ...S.award, include_spec: e.target.checked }; S.audit.push({ at: new Date().toISOString(), what: `Lower-spec offers ${e.target.checked ? "included in" : "left out of"} awards` }); save(); renderAward(); });
   ["#w-c", "#w-q", "#w-d"].forEach((id) => $(id).addEventListener("change", () => { S.award = { ...S.award, weights: { cost: +$("#w-c").value || 0, quality: +$("#w-q").value || 0, delivery: +$("#w-d").value || 0 } }; save(); renderAward(); }));
+  wireTermCard();
   document.querySelectorAll("tr[data-scen]").forEach((tr) => tr.addEventListener("click", () => { S.award = { ...S.award, preset: tr.dataset.scen }; save(); renderAward(); document.querySelector(".scen")?.closest(".card")?.nextElementSibling?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   $("#psel").addEventListener("change", (e) => { S.award = { ...S.award, preset: e.target.value }; save(); renderAward(); });
   document.querySelectorAll("[data-cell]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); openCell(a.dataset.cell); }));
@@ -1035,6 +1106,7 @@ function attachMic(textareaSel, sendFn) {
     for (const v of Object.keys(DEMO_CLAR)) if (snap[v] && !S.clar[v]) S.clar[v] = { status: "received", sentAt: new Date().toISOString(), items: openItemsFor(v), reply: snap[v] };
     save();
   }
+  if (qs.get("terms") === "recorded" && isDemo() && !S.terms) { try { S.terms = await (await fetch("/data/terms_snapshot.json")).json(); save(); } catch {} }
   render();
   if (qs.get("cell") && view === "compare") setTimeout(() => openCell(qs.get("cell")), 50);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); $("#modal").classList.remove("open"); } });
