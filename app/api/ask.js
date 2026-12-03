@@ -198,7 +198,7 @@ export default async function handler(req, res) {
       const id = store("comparison", input, { rows });
       return { result_id: id, rows };
     }
-    return { error: `Unknown tool ${name}` };
+    return { error: "There is no such tool. Write the final JSON answer as plain text now, using the results you already have." };
   }
 
   const messages = [];
@@ -236,7 +236,7 @@ export default async function handler(req, res) {
           const sig = u.name + JSON.stringify(u.input || {});
           if (seen.has(sig)) r = { note: `Same call already answered as ${seen.get(sig)}. Use that result and write the final answer.`, result_id: seen.get(sig) };
           else { try { r = exec(u.name, u.input || {}); } catch (e) { r = { error: String(e.message || e) }; } if (r.result_id) seen.set(sig, r.result_id); }
-          trace.push({ tool: u.name, input: u.input, result_id: r.result_id || null, error: r.error || null });
+          if (TOOLS.some((t) => t.name === u.name)) trace.push({ tool: u.name, input: u.input, result_id: r.result_id || null, error: r.error || null });
           return { type: "tool_result", tool_use_id: u.id, content: JSON.stringify(r), ...(r.error ? { is_error: true } : {}) };
         });
         messages.push({ role: "user", content: out });
