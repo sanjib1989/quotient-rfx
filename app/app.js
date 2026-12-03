@@ -1,3 +1,4 @@
+import { normaliseRfx, EMPTY_HISTORY } from "/lib/rfx.js";
 import { buildComparison, runScenario, scoreVendors, SCORE_RULES, DEFAULT_ASSUMPTIONS, QUALITY_LABEL } from "/lib/normalize.js";
 
 // ------------------------------------------------------------------ data + state
@@ -22,11 +23,27 @@ const DEMO = {
 };
 
 const KEY = "quotient.state.v1";
-const blank = () => ({ extractions: {}, extMeta: {}, files: {}, overrides: {}, audit: [], assumptions: {}, ask: [], copilot: { messages: [], draft: null }, uploads: [], award: { preset: "cleared_only" }, clarify: {} });
+const WS_KEYS = ["extractions", "extMeta", "files", "overrides", "audit", "assumptions", "ask", "uploads", "award", "clarify"];
+const blankWs = () => ({ extractions: {}, extMeta: {}, files: {}, overrides: {}, audit: [], assumptions: {}, ask: [], uploads: [], award: { preset: "cleared_only" }, clarify: {} });
+const blank = () => ({ active: "demo", stash: {}, publishedRfx: null, extractions: {}, extMeta: {}, files: {}, overrides: {}, audit: [], assumptions: {}, ask: [], copilot: { messages: [], draft: null }, uploads: [], award: { preset: "cleared_only" }, clarify: {} });
 let S = (() => { try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return blank(); } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn("state not saved", e); } };
 
-let RFX, HISTORY, SNAP = null;
+let RFX, HISTORY, SNAP = null, DEMO_RFX, DEMO_HISTORY;
+const isDemo = () => S.active !== "draft";
+const demoFor = (vid) => (isDemo() ? DEMO[vid] : null);
+function setActiveRfx() {
+  if (!isDemo() && S.publishedRfx) { RFX = S.publishedRfx; HISTORY = EMPTY_HISTORY; }
+  else { S.active = "demo"; RFX = DEMO_RFX; HISTORY = DEMO_HISTORY; }
+}
+function switchWorkspace(to, fresh = false) {
+  if (S.active === to && !fresh) return;
+  S.stash ||= {};
+  S.stash[S.active || "demo"] = Object.fromEntries(WS_KEYS.map((k) => [k, S[k]]));
+  Object.assign(S, fresh ? blankWs() : (S.stash[to] || blankWs()));
+  S.active = to; setActiveRfx(); save(); render();
+}
+const rfxBody = () => (isDemo() ? {} : { rfx: S.publishedRfx });
 let view = location.hash.slice(1) || "rfx";
 const busy = {}; // transient: vendor reading flags, ask/copilot in flight
 let CMP = null;
@@ -73,7 +90,14 @@ const TITLES = {
   award: ["Award decision", "Pick a scenario, clear what blocks it, export the award pack"],
 };
 
+function renderSwitch() {
+  const el = $("#ws-switch"); if (!el) return;
+  if (!S.publishedRfx) { el.innerHTML = ""; return; }
+  el.innerHTML = `<label class="ws"><span>Working on</span><select id="ws-sel"><option value="demo" ${isDemo() ? "selected" : ""}>${esc(DEMO_RFX.title)}</option><option value="draft" ${!isDemo() ? "selected" : ""}>${esc(S.publishedRfx.title)} (your draft)</option></select></label>`;
+  $("#ws-sel").addEventListener("change", (e) => switchWorkspace(e.target.value));
+}
 function render() {
+  renderSwitch();
   recompute();
   document.querySelectorAll(".nav").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
   const done = { rfx: true, responses: Object.keys(S.extractions).length >= 5, compare: CMP && openKeys().length === 0, ask: S.ask.length > 0, award: false };
@@ -93,7 +117,7 @@ let rfxTab = "sent";
 function renderRfx() {
   const p = $("#page");
   p.innerHTML = `<div class="row" style="margin-bottom:14px">
-      <button class="btn ${rfxTab === "sent" ? "primary" : ""}" data-t="sent">RFx ${esc(RFX.id)} (sent)</button>
+      <button class="btn ${rfxTab === "sent" ? "primary" : ""}" data-t="sent">${isDemo() ? "RFx " + esc(RFX.id) + " (sent)" : "Your RFx (sent)"}</button>
       <button class="btn ${rfxTab === "draft" ? "primary" : ""}" data-t="draft">Draft a new RFx with the co-pilot</button></div><div id="rfxbody"></div>`;
   p.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => { rfxTab = b.dataset.t; renderRfx(); }));
   rfxTab === "sent" ? renderSentRfx() : renderCopilot();
@@ -110,12 +134,12 @@ function questionnaireTable(qs) {
 
 function renderSentRfx() {
   const r = RFX;
-  const spend = r.lines.reduce((s, l) => s + HISTORY.fy26_contract_price[l.id] * l.annual_qty, 0);
+  const spend = isDemo() ? r.lines.reduce((s, l) => s + HISTORY.fy26_contract_price[l.id] * l.annual_qty, 0) : null;
   $("#rfxbody").innerHTML = `
-  <div class="banner info" style="margin-bottom:14px">This RFx went to five vendors on ${r.issued}, responses due ${r.due}. All five replied, none in the template. Go to <a href="#responses">Vendor responses</a> to read them.</div>
+  <div class="banner info" style="margin-bottom:14px">${isDemo() ? `This RFx went to five vendors on ${r.issued}, responses due ${r.due}. All five replied, none in the template. Go to <a href="#responses">Vendor responses</a> to read them.` : `You drafted this RFx with the co-pilot and sent it (stubbed email). Add each vendor's reply on <a href="#responses">Vendor responses</a>: any format works.`}</div>
   <div class="grid3">
     <div class="card"><div class="muted small">RFx</div><div class="big" style="font-size:17px">${esc(r.title)}</div><div class="small muted">${esc(r.id)} · ${esc(r.category)}</div></div>
-    <div class="card"><div class="muted small">Scope</div><div class="big">${r.lines.length} lines</div><div class="small muted">2 plants · last year's prices × these quantities = ${crore(spend)}</div></div>
+    <div class="card"><div class="muted small">Scope</div><div class="big">${r.lines.length} lines</div><div class="small muted">${new Set(r.lines.map((l) => l.plant)).size} plant(s)${spend ? ` · last year's prices × these quantities = ${crore(spend)}` : " · new RFx, no prior prices"}</div></div>
     <div class="card"><div class="muted small">Buyer</div><div class="big" style="font-size:17px">${esc(r.buyer.name)}</div><div class="small muted">${esc(r.buyer.role)} · ${esc(r.buyer.company)}</div></div>
   </div>
   <div class="card" style="margin-top:14px"><h3>Scope and terms</h3><p class="small" style="margin-top:0">${esc(r.scope)}</p>
@@ -170,7 +194,18 @@ function renderCopilot() {
     const vs = d.vendors.length ? d.vendors : [{ name: "(no vendors yet)" }];
     openModal("Outbound email (stubbed channel)", `<p class="small muted">In production this goes through the buyer's mailbox or an SMTP relay. Each vendor gets a unique reply-to address so replies thread back to this RFx, in any format.</p>
       ${vs.map((v, i) => `<div class="card"><div class="small"><b>To:</b> ${esc(v.name)} &lt;${esc(v.email || "vendor@example")}&gt;<br><b>Reply-to:</b> rfx-${i + 1}-${Date.now().toString(36).slice(-5)}@inbound.quotient.example<br><b>Subject:</b> RFQ: ${esc(d.header.title)}</div><div class="hr"></div>
-      <div class="small">Dear ${esc(v.name)},<br><br>Please quote for the ${d.lines.length} items in the attached RFx (Excel template attached, but reply in whatever format suits you: your own quotation, a PDF or a short email all work). Responses are due ${esc(d.header.due_date || "[date]")}. Please also answer the ${d.questionnaire.length} questions in the supplier questionnaire.<br><br>Regards,<br>${esc(RFX.buyer.name)}</div></div>`).join("")}`);
+      <div class="small">Dear ${esc(v.name)},<br><br>Please quote for the ${d.lines.length} items in the attached RFx (Excel template attached, but reply in whatever format suits you: your own quotation, a PDF or a short email all work). Responses are due ${esc(d.header.due_date || "[date]")}. Please also answer the ${d.questionnaire.length} questions in the supplier questionnaire.<br><br>Regards,<br>${esc(RFX.buyer.name)}</div></div>`).join("")}
+      <div class="row" style="justify-content:flex-end;margin-top:6px"><span class="small muted">Sending is stubbed. This opens a workspace for this RFx where you add replies as they come in.</span><button class="btn primary" id="publish">Send and open this RFx</button></div>`);
+    $("#publish").addEventListener("click", () => {
+      if (!d.lines.length) return toast("Add line items first");
+      const stamp = new Date().toISOString().slice(0, 10);
+      S.publishedRfx = normaliseRfx({ ...d, id: `RFX-${stamp}-${Date.now().toString(36).slice(-4).toUpperCase()}`, buyer: DEMO_RFX.buyer });
+      S.publishedRfx.issued = stamp;
+      $("#modal").classList.remove("open");
+      switchWorkspace("draft", true);
+      S.audit.push({ at: new Date().toISOString(), what: `RFx ${S.publishedRfx.id} sent to ${S.publishedRfx.vendors.length} vendor(s) (stubbed)` }); save();
+      go("responses");
+    });
   });
   const log = $("#cplog"); if (log) log.scrollTop = log.scrollHeight;
 }
@@ -182,7 +217,7 @@ async function readVendor(vid, uploads) {
   busy[vid] = Date.now(); renderIf("responses");
   const tick = setInterval(() => { const el = document.getElementById(`el-${vid}`); if (el) el.textContent = Math.round((Date.now() - busy[vid]) / 1000) + "s"; }, 1000);
   try {
-    const body = uploads ? { vendor_id: vid, vendor_name: vendorName(vid), uploads } : { vendor_id: vid, files: DEMO[vid].files };
+    const body = uploads ? { vendor_id: vid, vendor_name: vendorName(vid), uploads, ...rfxBody() } : { vendor_id: vid, files: DEMO[vid].files };
     const j = await api("/api/extract", body);
     S.extractions[vid] = j.extraction; S.extMeta[vid] = { ...j.meta, live: true }; S.files[vid] = j.files;
     for (const k of Object.keys(S.overrides)) if (k.startsWith(vid + ":")) delete S.overrides[k];
@@ -207,15 +242,17 @@ const ficon = (k) => `<div class="ficon f-${k}">${k.toUpperCase()}</div>`;
 function renderResponses() {
   const vs = rfxWithUploads().vendors;
   const anyBusy = vs.some((v) => busy[v.id]);
-  $("#topright").innerHTML = `<button class="btn" id="rec" ${anyBusy ? "disabled" : ""}>Load recorded run</button><button class="btn primary" id="readall" ${anyBusy ? "disabled" : ""}>Read all with AI (live)</button>`;
+  $("#topright").innerHTML = isDemo() ? `<button class="btn" id="rec" ${anyBusy ? "disabled" : ""}>Load recorded run</button><button class="btn primary" id="readall" ${anyBusy ? "disabled" : ""}>Read all with AI (live)</button>` : "";
   $("#page").innerHTML = `
   <div class="card"><div class="row"><div style="flex:1"><h3 style="margin:0 0 4px">Channel: email (stubbed)</h3>
-    <div class="small muted">Each vendor got a unique reply-to address for this RFx. Replies and attachments land here as they arrive. Nobody was forced into the template. <b>Read all</b> sends every response to Claude now (about 40 seconds, in parallel). <b>Load recorded run</b> shows the output of an earlier live run of this same code, with no API call.</div></div></div></div>
-  <div class="card"><h3>Inbox: ${vs.length} responses to ${esc(RFX.id)}</h3>${vs.map(respRow).join("")}</div>
-  <div class="card"><h3>Try it with your own file</h3><div class="small muted" style="margin-bottom:8px">Drop any vendor reply: PDF, photo, Excel, Word or email text (4 MB max). It is read live against the same 30 lines, and joins the comparison as a new vendor or replaces one.</div>
+    <div class="small muted">Each vendor got a unique reply-to address for this RFx. Replies and attachments land here as they arrive. Nobody was forced into the template. ${isDemo() ? "<b>Read all</b> sends every response to Claude now (about 40 seconds, in parallel). <b>Load recorded run</b> shows the output of an earlier live run of this same code, with no API call." : "In this prototype you add each reply below as it arrives. It is read live against your RFx."}</div></div></div></div>
+  <div class="card"><h3>Inbox: ${esc(RFX.id)}</h3>${vs.length ? vs.map(respRow).join("") : '<div class="small muted">No vendors invited yet. Add a reply below as a new vendor.</div>'}</div>
+  <div class="card"><h3>${isDemo() ? "Try it with your own file" : "Add a vendor's reply"}</h3><div class="small muted" style="margin-bottom:8px">Drop any vendor reply: PDF, photo, Excel, Word or email text (4 MB max). It is read live against the ${RFX.lines.length} lines of this RFx, and joins the comparison.</div>
     ${pendingUpload ? uploadForm() : `<div class="drop" id="drop">Drop files here or <label class="btn sm" style="margin-left:6px">choose files<input type="file" id="upfile" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.csv,.docx,.eml,.txt"></label></div>`}</div>`;
+  if (isDemo()) {
   $("#readall").addEventListener("click", () => { for (const v of RFX.vendors) if (!busy[v.id]) readVendor(v.id); });
   $("#rec").addEventListener("click", () => loadRecorded(RFX.vendors.map((v) => v.id)));
+  }
   document.querySelectorAll("[data-read]").forEach((b) => b.addEventListener("click", () => readVendor(b.dataset.read)));
   document.querySelectorAll("[data-rec]").forEach((b) => b.addEventListener("click", () => loadRecorded([b.dataset.rec])));
   document.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", () => viewFile(b.dataset.v, b.dataset.file)));
@@ -229,9 +266,9 @@ function renderResponses() {
 }
 
 function respRow(v) {
-  const d = DEMO[v.id];
+  const d = demoFor(v.id);
   const ext = S.extractions[v.id], meta = S.extMeta[v.id];
-  const icon = d ? d.icon : "up";
+  const icon = d ? d.icon : S.extractions[v.id] ? "up" : "eml";
   let right;
   if (busy[v.id]) right = `<div class="row small"><span class="spin"></span> Reading… <span id="el-${v.id}" class="muted">0s</span></div>`;
   else if (ext) {
@@ -239,10 +276,10 @@ function respRow(v) {
     right = `<div style="text-align:right" class="small"><div><b>${s?.coverage ?? ext.lines.length}/${RFX.lines.length}</b> lines priced · <b>${s?.open_items ?? 0}</b> to review</div>
       <div class="muted tiny">${meta?.live ? "Read live" : "Recorded run " + (meta?.recorded_at || "")} · ${esc(meta?.model || "")} · ${((meta?.ms || 0) / 1000).toFixed(0)}s · $${(meta?.cost_usd || 0).toFixed(3)}</div>
       <div class="row" style="justify-content:flex-end;margin-top:6px">${d ? `<button class="btn sm" data-read="${v.id}">Re-read live</button>` : ""}<button class="btn sm primary" data-goc="1">Compare</button></div></div>`;
-  } else right = `<div class="row">${d ? `<button class="btn sm" data-rec="${v.id}">Recorded</button><button class="btn sm primary" data-read="${v.id}">Read with AI</button>` : ""}</div>`;
+  } else right = `<div class="row">${d ? `<button class="btn sm" data-rec="${v.id}">Recorded</button><button class="btn sm primary" data-read="${v.id}">Read with AI</button>` : '<span class="pill">Waiting for reply</span>'}</div>`;
   const files = d ? d.files : (S.files[v.id] || []).map((f) => f.name);
   return `<div class="resp">${ficon(icon)}<div><div><b>${esc(v.name)}</b> <span class="muted small">${esc(v.city || "")}</span></div>
-    <div class="small">${esc(d?.subject || "Uploaded response")} <span class="muted">· ${esc(d?.received || "")}</span></div>
+    <div class="small">${esc(d?.subject || (S.extractions[v.id] ? "Reply added by the buyer" : "Invited"))}${d?.received ? ` <span class="muted">· ${esc(d.received)}</span>` : ""}</div>
     <div class="small muted">${esc(d?.blurb || v.format || "")}</div>
     <div>${files.map((f) => `<span class="att" data-v="${v.id}" data-file="${esc(f)}">${esc(f)}</span>`).join("")}</div>
     ${ext ? aiNote(ext.summary) : ""}</div>${right}</div>`;
@@ -250,7 +287,7 @@ function respRow(v) {
 
 async function viewFile(vid, name) {
   const url = `/vendor-files/${encodeURIComponent(name)}`;
-  const isDemo = !!DEMO[vid];
+  const isDemo = !!demoFor(vid);
   const ext = name.split(".").pop().toLowerCase();
   let body = "";
   const known = (S.files[vid] || []).find((f) => f.name === name);
@@ -280,7 +317,7 @@ function uploadForm() {
   return `<div class="upform">
     <div class="small"><b>${pendingUpload.length} file${pendingUpload.length > 1 ? "s" : ""} ready:</b> ${pendingUpload.map((f) => `<span class="att">${esc(f.name)} <span class="muted">${kb(f.size)}</span></span>`).join("")}</div>
     <div class="row" style="margin-top:12px;align-items:flex-end">
-      <label class="field"><span>Who sent this?</span><select id="up-who"><option value="new">A new vendor</option>${RFX.vendors.map((v) => `<option value="${v.id}">Replaces ${esc(v.name)}'s response</option>`).join("")}</select></label>
+      <label class="field"><span>Who sent this?</span><select id="up-who">${RFX.vendors.filter((v) => !S.extractions[v.id]).map((v) => `<option value="${v.id}">From ${esc(v.name)}</option>`).join("")}<option value="new">A new vendor</option>${RFX.vendors.filter((v) => S.extractions[v.id]).map((v) => `<option value="${v.id}">${S.extractions[v.id] ? "Replaces " + esc(v.name) + "'s reply" : "From " + esc(v.name)}</option>`).join("")}</select></label>
       <label class="field" id="up-name-wrap"><span>Vendor name</span><input id="up-name" placeholder="e.g. Sai Kraft Packaging"></label>
       <button class="btn primary" id="up-go">Read with AI</button><button class="btn" id="up-cancel">Cancel</button>
     </div>
@@ -288,7 +325,8 @@ function uploadForm() {
 }
 function wireUploadForm() {
   const who = $("#up-who"), wrap = $("#up-name-wrap");
-  who.addEventListener("change", () => { wrap.style.display = who.value === "new" ? "" : "none"; });
+  const sync = () => { wrap.style.display = who.value === "new" ? "" : "none"; }; sync();
+  who.addEventListener("change", sync);
   $("#up-cancel").addEventListener("click", () => { pendingUpload = null; renderResponses(); });
   $("#up-go").addEventListener("click", async () => {
     const files = pendingUpload;
@@ -296,7 +334,7 @@ function wireUploadForm() {
     if (vid === "new") {
       const name = $("#up-name").value.trim();
       if (!name) { $("#up-name").focus(); return toast("Add the vendor's name"); }
-      vid = "V" + (5 + S.uploads.length + 1);
+      vid = "V" + (RFX.vendors.length + S.uploads.length + 1);
       S.uploads.push({ id: vid, name, city: "", format: "Uploaded file" }); save();
     }
     pendingUpload = null;
@@ -379,6 +417,17 @@ function highlight(text, quote) {
   return `<div class="src">${s > 0 ? "…" : ""}${esc(text.slice(s, i))}<mark>${esc(text.slice(i, i + len))}</mark>${esc(text.slice(i + len, e))}${e < text.length ? "…" : ""}</div>`;
 }
 
+function imgEvidence(fileName, raw) {
+  const url = `/vendor-files/${encodeURIComponent(fileName)}`;
+  const b = raw.evidence_box || [];
+  if (b.length !== 4) return `<img class="srcimg" src="${url}"><div class="tiny muted">Look for: ${esc(raw.evidence_location || "")}</div>`;
+  // Pad the model's box so the buyer sees the row in context, then crop with CSS.
+  const pad = 35, x0 = Math.max(0, b[0] - pad), y0 = Math.max(0, b[1] - pad * 2), x1 = Math.min(1000, b[2] + pad), y1 = Math.min(1000, b[3] + pad * 2);
+  const w = (x1 - x0) / 1000, h = (y1 - y0) / 1000;
+  return `<div class="crop" data-w="${w}" data-h="${h}"><img src="${url}" style="width:${100 / w}%;left:${(-x0 / 1000 / w) * 100}%;top:${(-y0 / 1000 / h) * 100}%" onload="const c=this.parentElement;c.style.aspectRatio=(this.naturalWidth*${w})+' / '+(this.naturalHeight*${h})"></div>
+    <div class="row tiny muted" style="margin-top:4px"><span>Cropped to the area the AI says it read (${esc(raw.evidence_location || "")}).</span><a href="#" onclick="this.closest('.bd').querySelector('.fullimg').hidden=false;this.remove();return false">Show full photo</a></div>
+    <img class="srcimg fullimg" hidden src="${url}">`;
+}
 function openCell(key) {
   recompute();
   const c = CMP.cells[key]; if (!c) return;
@@ -407,7 +456,7 @@ function openCell(key) {
     ${c.flags.length ? `<h4 style="margin:14px 0 6px">Flags</h4><ul class="flags">${c.flags.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     <div class="small muted" style="margin:10px 0">Reading confidence: <b>${esc(raw.value_confidence || "unknown")}</b> · Line match: <b>${esc(raw.mapping_confidence || "unknown")}</b></div>
     <h4 style="margin:14px 0 6px">Source</h4>
-    ${isImg ? `<img class="srcimg" src="/vendor-files/${encodeURIComponent(fileName)}"><div class="tiny muted">Look for: ${esc(raw.evidence_location || "")}</div>` : (highlight(f?.text, raw.evidence_quote) || `<div class="small muted">Source text not available. <a href="#" id="dsrc">Open file</a></div>`)}
+    ${isImg && !demoFor(c.vendorId) ? `<div class="small muted">Uploaded image (not stored on the server). Look for: ${esc(raw.evidence_location || "")}</div>` : isImg ? imgEvidence(fileName, raw) : (highlight(f?.text, raw.evidence_quote) || `<div class="small muted">Source text not available. <a href="#" id="dsrc">Open file</a></div>`)}
     <div id="corr" hidden style="margin-top:14px" class="card"><h4 style="margin:0 0 8px">Correct the reading</h4>
       <div class="row small"><label>Price <input id="cp" type="number" step="0.01" value="${raw.price ?? ""}" style="width:90px"></label>
       <select id="cu"><option value="per_piece">per piece/box</option><option value="per_100">per 100</option><option value="per_1000">per 1000</option><option value="per_kg">per kg</option></select>
@@ -465,6 +514,12 @@ const STARTERS = [
   "Is Mahalaxmi's per-kg offer really as cheap as it looks? Compare their 5-ply lines against the others.",
   "Draft my award recommendation for the VP: two scenarios, the one I should pick, and the risks.",
 ];
+const GENERIC_STARTERS = [
+  "Rank the vendors on our RFx criteria.",
+  "Which responses can I not trust yet, and why?",
+  "What is the cheapest award per line, and which vendors did not clear quality?",
+  "Which lines have no usable price yet?",
+];
 let charts = [];
 function renderAsk() {
   if (!CMP) { $("#page").innerHTML = `<div class="card"><h3>Read the responses first</h3><button class="btn primary" onclick="location.hash='responses'">Go to vendor responses</button></div>`; return; }
@@ -474,7 +529,7 @@ function renderAsk() {
   $("#clr")?.addEventListener("click", () => { S.ask = []; save(); renderAsk(); });
   $("#page").innerHTML = `<div class="chat" id="chat" style="max-width:980px">
     ${open ? `<div class="banner warn small">${open} cells are still open for review. Answers use them as read and will say so in the caveats.</div>` : ""}
-    ${!S.ask.length ? `<div class="card"><h3>Ask anything about the five responses</h3><div class="small muted" style="margin-bottom:10px">The analyst picks which analyses to run. The analyses are deterministic code over the levelled data, so the model never types a number into a table. Expand "How this was worked out" under any answer to see the calls.</div><div class="chips">${STARTERS.map((s) => `<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : ""}
+    ${!S.ask.length ? `<div class="card"><h3>Ask anything about the ${CMP.vendors.length} responses</h3><div class="small muted" style="margin-bottom:10px">The analyst picks which analyses to run. The analyses are deterministic code over the levelled data, so the model never types a number into a table. Expand "How this was worked out" under any answer to see the calls.</div><div class="chips">${(isDemo() ? STARTERS : GENERIC_STARTERS).map((s) => `<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : ""}
     ${S.ask.map((t, i) => `<div class="msg user">${esc(t.q)}</div>${t.a ? answerHtml(t.a, i) : t.err ? `<div class="msg bot err"><b>Something went wrong.</b> ${esc(t.err)}</div>` : `<div class="msg bot"><span class="spin"></span> <span class="muted small">Working it out…</span></div>`}`).join("")}
     <div class="composer"><textarea id="askin" placeholder="Ask about prices, splits, risk, quality, what-ifs…"></textarea><button class="btn primary" id="asksend" ${busy.ask ? "disabled" : ""}>Ask</button></div></div>`;
   S.ask.forEach((t, i) => t.a && (t.a.blocks || []).forEach((b, j) => b.type === "chart" && drawChart(`ch-${i}-${j}`, b)));
@@ -500,8 +555,8 @@ function answerHtml(a, i) {
     <div class="row" style="margin-top:10px">${scen.map((t) => `<button class="btn sm" data-pin='${esc(JSON.stringify(t.input))}'>Use “${esc(t.input.name || t.input.strategy)}” for award</button>`).join("")}<button class="btn sm ghost" data-memo="${i}">Export answer</button></div>
     ${a.followups?.length ? `<div class="chips" style="margin-top:10px">${a.followups.map((f) => `<button class="chip" data-q="${esc(f)}">${esc(f)}</button>`).join("")}</div>` : ""}</div>`;
 }
-const LABELS = { rank: "#", cost_score: "Cost", quality_score: "Quality", delivery_score: "Delivery", weighted_score: "Weighted", basket_value_lakh: "Basket (₹ L)", line_id: "Line", description: "Item", plant: "Plant", annual_qty: "Qty/yr", vendor: "Vendor", vendor_id: "Vendor", price_inr: "Price ₹", annual_value_inr: "Annual ₹", annual_value_lakh: "Annual (₹ L)", fy26_price_inr: "Last year ₹", change_vs_fy26_pct: "vs last year %", cell_status: "Cell status", lines: "Lines", share_pct: "Share %", quality: "Quality", scenario: "Scenario", total_annual_cr: "Total (₹ Cr)", total_annual_lakh: "Total (₹ L)", vendor_count: "Vendors", lines_covered: "Lines covered", unverified_cells_used: "Unverified cells", vendors: "Split", landed_inr: "Landed ₹", ex_works_inr: "Ex-works ₹", status: "Status", flags: "Flags", coverage: "Lines priced", lines_priced: "Lines priced", annual_landed_quoted_lines_lakh: "Quoted lines (₹ L)", quality_reasons: "Why", payment: "Payment", lead_time_days: "Lead time (days)", open_review_items: "Open items", qid: "Q", question: "Question", answer: "Answer", mandatory: "Mandatory" };
-const fmtCell = (v, col) => v == null ? "–" : typeof v === "number" ? (/_score$/.test(col) ? Math.round(v) : /share_pct/.test(col) ? Math.round(v) + "%" : /pct/.test(col) ? v.toFixed(1) + "%" : /inr/.test(col) && v > 1e5 ? lakh(v) : v.toLocaleString("en-IN", { maximumFractionDigits: 2 })) : typeof v === "boolean" ? (v ? "Yes" : "No") : esc(v);
+const LABELS = { rank: "#", cost_score: "Cost score", quality_score: "Quality score", delivery_score: "Delivery score", weighted_score: "Weighted", basket_value_lakh: "Basket (₹ L)", line_id: "Line", description: "Item", plant: "Plant", annual_qty: "Qty/yr", vendor: "Vendor", vendor_id: "Vendor", price_inr: "Price ₹", annual_value_inr: "Annual ₹", annual_value_lakh: "Annual (₹ L)", fy26_price_inr: "Last year ₹", change_vs_fy26_pct: "vs last year %", cell_status: "Cell status", lines: "Lines", share_pct: "Share %", quality: "Quality", scenario: "Scenario", total_annual_cr: "Total (₹ Cr)", total_annual_lakh: "Total (₹ L)", vendor_count: "Vendors", lines_covered: "Lines covered", unverified_cells_used: "Unverified cells", vendors: "Split", landed_inr: "Landed ₹", ex_works_inr: "Ex-works ₹", status: "Status", flags: "Flags", coverage: "Lines priced", lines_priced: "Lines priced", annual_landed_quoted_lines_lakh: "Quoted lines (₹ L)", quality_reasons: "Why", payment: "Payment", lead_time_days: "Lead time (days)", open_review_items: "Open items", qid: "Q", question: "Question", answer: "Answer", mandatory: "Mandatory" };
+const fmtCell = (v, col) => v == null ? "–" : typeof v === "number" ? (col === "weighted_score" ? v.toFixed(1) : /_score$/.test(col) ? Math.round(v) : /share_pct/.test(col) ? Math.round(v) + "%" : /pct/.test(col) ? v.toFixed(1) + "%" : /inr/.test(col) && v > 1e5 ? lakh(v) : v.toLocaleString("en-IN", { maximumFractionDigits: 2 })) : typeof v === "boolean" ? (v ? "Yes" : "No") : esc(v);
 function tableHtml(b) {
   // Hide raw id columns when a readable name column is there too.
   const hide = new Set(b.columns.map((c, k) => (c === "vendor_id" && b.columns.includes("vendor")) ? k : -1).filter((k) => k >= 0));
@@ -540,7 +595,7 @@ async function ask(q) {
   S.ask.push({ q }); busy.ask = true; save(); renderAsk();
   const t = S.ask[S.ask.length - 1];
   try {
-    t.a = await api("/api/ask", { question: q, history, state: { extractions: S.extractions, overrides: S.overrides, assumptions: S.assumptions, extra_vendors: S.uploads } });
+    t.a = await api("/api/ask", { question: q, history, state: { extractions: S.extractions, overrides: S.overrides, assumptions: S.assumptions, extra_vendors: S.uploads }, ...rfxBody() });
   } catch (e) { t.err = e.message; }
   busy.ask = false; save(); if (view === "ask") renderAsk();
   document.querySelectorAll("#chat .msg.user")[S.ask.length - 1]?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -565,10 +620,11 @@ function renderAward() {
   const checks = [
     [unverified.length === 0, unverified.length ? `${unverified.length} awarded price(s) still need review: ${unverified.map((x) => `<a href="#" data-cell="${x.vendor_id}:${x.line_id}">${x.line_id} ${esc(shortName(x.vendor_id))}</a>`).join(", ")}` : "Every awarded price is verified or confirmed"],
     [badQ.length === 0, badQ.length ? `Awarded vendors not cleared on quality: ${badQ.map((b) => `${esc(b.vendor)} (${QUALITY_LABEL[cmp.vendorSummary[b.vendor_id].quality.verdict]})`).join(", ")}` : "All awarded vendors cleared the quality questionnaire"],
-    [r.uncovered_lines.length === 0, r.uncovered_lines.length ? `Lines with no award: ${r.uncovered_lines.join(", ")}` : "All 30 lines covered"],
+    [r.uncovered_lines.length === 0, r.uncovered_lines.length ? `Lines with no award: ${r.uncovered_lines.join(", ")}` : `All ${r.lines_total} lines covered`],
     [true, r.include_spec_deviations ? "Lower-spec offers are included in this award (your choice)" : `Like for like only: ${r.spec_offers_excluded.length} lower-spec offer(s) left out${r.spec_offers_excluded.length ? " (" + r.spec_offers_excluded.map((k) => { const [v, l] = k.split(":"); return `${l} ${shortName(v)}`; }).join(", ") + ")" : ""}`],
     [true, `Assumptions in effect: USD/INR ${cmp.assumptions.fx_usd_inr}, freight ${cmp.assumptions.freight_pct_if_extra}% where extra, conditional discounts ${cmp.assumptions.apply_conditional_discounts ? "applied" : "not applied"}`],
   ];
+  if (r.lines_covered === 0) checks.splice(0, 2);
   const ready = checks.every((c) => c[0]);
   $("#topright").innerHTML = `<button class="btn" id="clar">Vendor clarifications</button><button class="btn primary" id="pack">Export award pack</button>`;
   $("#page").innerHTML = `
@@ -583,7 +639,8 @@ function renderAward() {
     <table class="t" style="margin-top:8px"><thead><tr><th>#</th><th>Vendor</th><th class="num">Cost score</th><th class="num">Quality score</th><th class="num">Delivery score</th><th class="num">Weighted</th><th>Quality status</th><th class="num">Lead time</th><th class="num">Lines</th></tr></thead><tbody>
     ${sc.rows.map((x) => `<tr><td>${x.rank}</td><td><b title="${esc(x.vendor)}">${esc(shortName(x.vendor_id))}</b></td><td class="num">${x.cost_score == null ? "–" : Math.round(x.cost_score)}</td><td class="num">${Math.round(x.quality_score)}</td><td class="num">${Math.round(x.delivery_score)}</td><td class="num"><b>${x.weighted_score.toFixed(1)}</b></td><td>${esc(x.quality)}</td><td class="num">${x.lead_time_days ?? "–"}</td><td class="num">${x.lines_priced}</td></tr>`).join("")}</tbody></table>
     <details class="small muted" style="margin-top:6px"><summary>Scoring rules</summary>${sc.note} ${Object.entries(SCORE_RULES).map(([k, v]) => `<div><b>${fieldLabel(k)}:</b> ${esc(v)}</div>`).join("")}</details></div>
-  <div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-top:14px">
+  ${r.lines_covered === 0 ? `<div class="banner warn" style="margin-top:14px"><div><b>No line can be awarded under this scenario.</b> ${r.quality_gate !== "any" ? "No vendor has cleared the quality questionnaire yet. Pick “Cheapest per line, any vendor” to see the price position, or send the clarification emails first." : "No vendor has a usable price on any line yet."}</div></div>` : ""}
+  <div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-top:14px;${r.lines_covered === 0 ? "display:none" : ""}">
     <div class="card"><div class="muted small">Annual value (landed, ex-GST)</div><div class="big">${crore(r.total_annual_inr)}</div></div>
     <div class="card"><div class="muted small">vs last year, same lines</div><div class="big" style="color:${r.change_vs_fy26_pct > 0 ? "var(--bad)" : "var(--ok)"}">${pct(r.change_vs_fy26_pct)}</div></div>
     <div class="card"><div class="muted small">Vendors</div><div class="big">${r.vendor_count}</div><div class="small muted">${r.by_vendor.map((b) => `${esc(shortName(b.vendor_id))} ${Math.round(b.share_pct)}%`).join(" · ")}</div></div>
@@ -641,11 +698,13 @@ function exportAwardPack(r, cmp, checks) {
 
 // ------------------------------------------------------------------ boot
 (async () => {
-  [RFX, HISTORY] = await Promise.all([fetch("/data/rfx.json").then((r) => r.json()), fetch("/data/history.json").then((r) => r.json())]);
+  [DEMO_RFX, DEMO_HISTORY] = await Promise.all([fetch("/data/rfx.json").then((r) => r.json()), fetch("/data/history.json").then((r) => r.json())]);
+  S.stash ||= {}; S.active ||= "demo";
+  setActiveRfx();
   if (!TITLES[view]) view = "rfx";
   // Demo links: ?load=recorded preloads the recorded AI run; &cell=V4:L09 opens that cell's evidence.
   const qs = new URLSearchParams(location.search);
-  if (qs.get("load") === "recorded" && !Object.keys(S.extractions).length) await loadRecorded(RFX.vendors.map((v) => v.id));
+  if (qs.get("load") === "recorded" && isDemo() && !Object.keys(S.extractions).length) await loadRecorded(RFX.vendors.map((v) => v.id));
   render();
   if (qs.get("cell") && view === "compare") setTimeout(() => openCell(qs.get("cell")), 50);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); $("#modal").classList.remove("open"); } });

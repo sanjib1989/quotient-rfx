@@ -9,7 +9,7 @@
 
 <div class="flow">
   <div><b>1. Draft</b>Buyer talks; co-pilot edits the RFx through tools; code checks readiness.<br><span class="who ai">AI</span> <span class="who code">code</span></div>
-  <div><b>2. Send</b>Email channel, stubbed. Vendors reply in any format.<br><span class="who code">stub</span></div>
+  <div><b>2. Send</b>Email channel, stubbed. Vendors reply in any format. A drafted RFx gets its own workspace.<br><span class="who code">stub</span></div>
   <div><b>3. Read</b>Claude reads each reply (Excel, PDF, Word, photo, email) against the 30 lines and quotes its evidence.<br><span class="who ai">AI</span></div>
   <div><b>4. Level</b>Code converts units, currency, GST, freight, discounts; checks evidence; flags doubt.<br><span class="who code">code</span> <span class="who human">buyer</span></div>
   <div><b>5. Ask</b>Analyst picks analyses; deterministic tools compute every number.<br><span class="who ai">AI</span> <span class="who code">code</span></div>
@@ -20,7 +20,7 @@
 
 <h2>What earns the buyer's trust</h2>
 <ul>
-  <li><b>Every price is clickable to its source.</b> The vendor's words, the file and location, the conversion steps, and the flags.</li>
+  <li><b>Every price is clickable to its source.</b> The vendor's words, the file and location, the conversion steps, and the flags. For photos, the panel crops to the row the model says it read.</li>
   <li><b>Evidence check.</b> For text-based files, code searches the source for the model's quote. A quote that isn't there word for word puts the cell in review. Photos can't be checked this way, so they say "check by eye".</li>
   <li><b>Doubt is shown, never hidden.</b> Low-confidence readings (stains, handwriting), unclear interpretations ("does 38 for the 3-ply cover die-cut trays?"), spec deviations (left out of awards unless the buyer includes them), outliers against the line median, prices far below last year, and unresolved "same as last year" references all become review items.</li>
   <li><b>Coverage check.</b> Every RFx line must be in "priced" or "not quoted". Lines the model skipped get added as not quoted, so silence never looks like a price.</li>

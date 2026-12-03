@@ -57,6 +57,7 @@ export function normaliseCell({ line, ext, vendorId, history, overrides, a }) {
   let currency = src.currency || "INR";
   if (src.basis === "derived_from_rate_per_kg" || src.price_unit === "per_kg") {
     const perKg = src.rate_per_kg ?? src.price;
+    if (!line.spec_weight_kg) return { key, vendorId, lineId: line.id, status: "unresolved", unit_inr: null, landed_inr: null, steps: [`${currency} ${perKg}/kg quoted, but this line has no board spec to compute a weight`], flags: ["Priced by weight, but the RFx line has no spec weight"], raw: src, override: ov };
     base = perKg * line.spec_weight_kg;
     steps.push(`${currency} ${perKg}/kg x ${line.spec_weight_kg} kg (spec board weight) = ${currency} ${r2(base)}`);
     flags.push("Priced by weight: converted with the RFx spec weight; billed weight may differ");
@@ -145,10 +146,13 @@ export function normaliseCell({ line, ext, vendorId, history, overrides, a }) {
     currency_quoted: currency, steps, flags, raw: src, override: ov, accepted: ov?.action === "accept" || ov?.action === "correct" };
 }
 
-export function qualityVerdict(ext, vendorId, history, a) {
+export function qualityVerdict(ext, vendorId, history, a, rfx = null) {
   const master = history?.vendor_master?.[vendorId] || {};
   const answers = ext?.questionnaire || [];
-  const mandatory = ["Q1", "Q2", "Q3", "Q7"];
+  const qs = rfx?.questionnaire || [];
+  const mandatory = qs.length ? qs.filter((q) => q.mandatory).map((q) => q.id) : ["Q1", "Q2", "Q3", "Q7"];
+  // Only insist on an ISO certificate when a mandatory question asks for one.
+  const needIso = qs.length ? qs.some((q) => q.mandatory && /iso/i.test(q.text)) : true;
   const reasons = [];
   // Only answers to the mandatory questions count as "answered" (a reply to the payment question alone is not a quality answer).
   const answered = answers.filter((q) => mandatory.includes(q.qid) && q.status && q.status !== "not_answered");
@@ -172,10 +176,10 @@ export function qualityVerdict(ext, vendorId, history, a) {
     else if (q.status === "does_not_meet") { fail = true; reasons.push(`${id}: ${q.answer_summary}`); }
     else if (q.status === "partial") { partial = true; reasons.push(`${id} partly met: ${q.answer_summary}`); }
   }
-  if (!isoUntil) { partial = true; reasons.push("No ISO 9001 certificate validity found"); }
-  else if (!isoValid) { fail = true; reasons.push(`ISO 9001 certificate expired on ${isoUntil}`); }
+  if (needIso && !isoUntil) { partial = true; reasons.push("No ISO 9001 certificate validity found"); }
+  else if (isoUntil && !isoValid) { fail = true; reasons.push(`ISO 9001 certificate expired on ${isoUntil}`); }
   const verdict = fail ? "not_cleared" : partial ? "not_cleared" : "cleared";
-  if (verdict === "cleared") reasons.push("All mandatory questions met; ISO 9001 valid to " + isoUntil);
+  if (verdict === "cleared") reasons.push("All mandatory questions met" + (isoUntil ? "; ISO 9001 valid to " + isoUntil : ""));
   return { verdict, reasons, iso_valid_until: isoUntil, source: "this_response" };
 }
 
@@ -212,7 +216,7 @@ export function buildComparison({ rfx, history, extractions, overrides = {}, ass
       coverage: priced.length, lines_total: rfx.lines.length,
       open_items: vc.filter((c) => ["review", "unreadable", "unresolved", "spec"].includes(c.status) && !c.accepted).length,
       annual_landed_quoted_lines: r2(rfx.lines.reduce((s, l) => s + (cells[`${v.id}:${l.id}`].landed_inr || 0) * l.annual_qty, 0)),
-      quality: qualityVerdict(ext, v.id, history, a),
+      quality: qualityVerdict(ext, v.id, history, a, rfx),
       payment_days: ext?.commercial?.payment_days ?? null,
       payment_text: ext?.commercial?.payment_terms_text || null,
       lead_time_days: ext?.commercial?.lead_time_days ?? null,
@@ -254,19 +258,20 @@ export function runScenario(cmp, rfx, history, opts = {}) {
     if (strategy === "single_vendor") pick = options.find((c) => c.vendorId === single_vendor_id) || null;
     else if (strategy === "custom" && assignments) pick = options.find((c) => c.vendorId === assignments[l.id]) || null;
     else pick = options.sort((x, y) => x[key] - y[key])[0] || null;
-    const base = history.fy26_contract_price[l.id];
+    const base = history?.fy26_contract_price?.[l.id] ?? null;
     out.push({
       line_id: l.id, description: l.description, plant: l.plant, annual_qty: l.annual_qty,
       vendor_id: pick?.vendorId || null, vendor: pick ? rfx.vendors.find((v) => v.id === pick.vendorId).name : "NOT COVERED",
       price_inr: pick ? pick[key] : null, annual_value_inr: pick ? r2(pick[key] * l.annual_qty) : null,
-      fy26_price_inr: base, change_vs_fy26_pct: pick ? r2((pick[key] / base - 1) * 100) : null,
+      fy26_price_inr: base, change_vs_fy26_pct: pick && base ? r2((pick[key] / base - 1) * 100) : null,
       cell_status: pick?.status || null, cell_flags: pick?.flags || [],
     });
     if (pick && pick.status !== "ok" && !pick.accepted) warnings.push(`${l.id} awarded on a cell that still needs review (${pick.status}) at ${pick.vendorId}`);
   }
   const covered = out.filter((r) => r.vendor_id);
   const total = covered.reduce((s, r) => s + r.annual_value_inr, 0);
-  const baseline = covered.reduce((s, r) => s + r.fy26_price_inr * r.annual_qty, 0);
+  const withBase = covered.filter((r) => r.fy26_price_inr);
+  const baseline = withBase.length === covered.length ? covered.reduce((s, r) => s + r.fy26_price_inr * r.annual_qty, 0) : 0;
   const share = {};
   for (const r of covered) {
     share[r.vendor_id] ??= { vendor_id: r.vendor_id, vendor: r.vendor, lines: 0, annual_value_inr: 0 };

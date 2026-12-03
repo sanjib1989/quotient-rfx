@@ -6,10 +6,10 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { client, MODEL, readBody, send, noKey, costUsd, addUsage, apiError } from "../lib/claude.js";
 import { buildComparison, runScenario, scoreVendors, QUALITY_LABEL } from "../lib/normalize.js";
+import { normaliseRfx, EMPTY_HISTORY } from "../lib/rfx.js";
 
-const rfx = JSON.parse(await readFile(join(process.cwd(), "data/rfx.json"), "utf8"));
-const history = JSON.parse(await readFile(join(process.cwd(), "data/history.json"), "utf8"));
-const vname = (id) => rfx.vendors.find((v) => v.id === id)?.name || id;
+const DEMO_RFX = JSON.parse(await readFile(join(process.cwd(), "data/rfx.json"), "utf8"));
+const DEMO_HISTORY = JSON.parse(await readFile(join(process.cwd(), "data/history.json"), "utf8"));
 
 const TOOLS = [
   {
@@ -79,15 +79,15 @@ const ANSWER_SPEC = `When you have what you need, reply with ONE JSON object onl
 }
 Columns must be keys that exist in the referenced rows. Keep 0 to 3 blocks. Answer in plain English, no em dashes.`;
 
-const SYSTEM = `You are the procurement analyst inside Quotient, a quote-comparison workspace. A category buyer at Kaveri Home Appliances (fictional) is comparing five vendor responses to RFx ${rfx.id} "${rfx.title}" (30 corrugated packaging lines, about INR 4 crore a year, Chakan and Hosur plants). The vendor replies were read by an extraction model and levelled by deterministic code to INR per piece, ex-GST, landed at the plant.
+const systemFor = (rfx, nVendors) => `You are the procurement analyst inside Quotient, a quote-comparison workspace. A category buyer${rfx.buyer?.company ? " at " + rfx.buyer.company : ""} is comparing ${nVendors} vendor response(s) to RFx ${rfx.id} "${rfx.title}" (${rfx.lines.length} lines; plants: ${[...new Set(rfx.lines.map((l) => l.plant))].join(", ")}). The vendor replies were read by an extraction model and levelled by deterministic code to INR per piece, ex-GST, landed at the plant.
 
 How you work:
 - Use the tools for every number. Do not do arithmetic in your head on prices or totals, and never state a figure that did not come from a tool result.
 - The buyer is accountable for this award. Be direct about what the data supports and what it does not. If a result depends on cells still under review, on an assumption (exchange rate, freight estimate, conditional discount) or on missing lines, say so in caveats.
-- The RFx evaluation is landed cost 60%, quality questionnaire 25%, delivery capability 15%. For rankings use score_vendors and quote its rules.
+- The RFx evaluation: ${rfx.terms?.evaluation || "not stated; use landed cost 60, quality 25, delivery 15"}. For rankings use score_vendors (pass weights matching the RFx) and quote its rules.
 - Award scenarios leave out lower-spec offers by default (spec_offers_excluded in the result). Mention it when it changes who wins a line.
 - Status meanings: ok = read with high confidence and checked; review = doubt flagged (low confidence reading, unclear interpretation, outlier, unresolved reference); spec = vendor offered a lower board spec than asked, so the price is not like for like; missing = not quoted; unreadable/unresolved = no usable price.
-- Quality verdicts come from the questionnaire and certificates: cleared, provisional (only last year's answers on file), not_cleared, not_assessed.
+- Quality verdicts come from the questionnaire and certificates: cleared, provisional (only last year's answers on file), not_cleared, not_assessed.${rfx.draft ? "\n- This is a new RFx: there are no last-year contract prices, so comparisons with last year are not available." : ""}
 - If the buyer asks for something the data cannot answer, say what is missing and what would answer it.
 - Run as few tools as the question needs (often 1 to 3). Make independent calls in parallel in one turn. Never repeat a call you already made. Prefer one run_scenario per scenario the buyer asked about.
 - When a table or chart compares scenarios, call compare_results and reference that result. A table built from one scenario's by_vendor rows shows only that scenario, so title it with that scenario's name.
@@ -113,6 +113,9 @@ export default async function handler(req, res) {
   if (!state.extractions || !Object.keys(state.extractions).length) return send(res, 400, { error: "Read the vendor responses first." });
   if (!process.env.ANTHROPIC_API_KEY) return noKey(res);
 
+  const custom = body.rfx ? normaliseRfx(body.rfx) : null;
+  const rfx = custom || DEMO_RFX;
+  const history = custom ? EMPTY_HISTORY : DEMO_HISTORY;
   const extra = Array.isArray(state.extra_vendors) ? state.extra_vendors.filter((v) => v && /^V\d+$/.test(v.id) && !rfx.vendors.some((x) => x.id === v.id)).map((v) => ({ id: v.id, name: String(v.name).slice(0, 80), format: "Uploaded file" })) : [];
   const R = extra.length ? { ...rfx, vendors: [...rfx.vendors, ...extra] } : rfx;
   const vn = (id) => R.vendors.find((v) => v.id === id)?.name || id;
@@ -142,7 +145,7 @@ export default async function handler(req, res) {
       const rows = [];
       for (const lid of lineIds) {
         const l = R.lines.find((x) => x.id === lid); if (!l) continue;
-        const row = { line_id: lid, description: l.description, ply: l.ply, plant: l.plant, annual_qty: l.annual_qty, fy26_price: history.fy26_contract_price[lid] };
+        const row = { line_id: lid, description: l.description, ply: l.ply, plant: l.plant, annual_qty: l.annual_qty, fy26_price: history.fy26_contract_price[lid] ?? null };
         for (const v of vids) {
           const c = baseCmp.cells[`${v}:${lid}`];
           if (input.only_with_flags && c.status === "ok" && !c.flags.length) continue;
@@ -219,7 +222,7 @@ export default async function handler(req, res) {
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
         output_config: { effort: "medium" },
         cache_control: { type: "ephemeral" },
-        system: SYSTEM, tools: TOOLS, messages,
+        system: systemFor(R, baseCmp.vendors.length), tools: TOOLS, messages,
         ...(last ? { tool_choice: { type: "none" } } : {}),
       });
       const msg = await stream.finalMessage();

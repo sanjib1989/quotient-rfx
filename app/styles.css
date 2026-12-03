@@ -172,3 +172,9 @@ details.why ul { margin: 6px 0 0; padding-left: 16px; font-size: 12px; color: va
 body { overflow-x: hidden; }
 .drawer:not(.open) { visibility: hidden; transition: transform .18s ease, visibility 0s .18s; }
 #drawer .ainote { margin: 0 0 14px; }
+
+.crop { position: relative; overflow: hidden; width: 100%; aspect-ratio: 4 / 1; border: 2px solid var(--brand); border-radius: 6px; background: #222; }
+.crop img { position: absolute; max-width: none; }
+.ws { display: flex; flex-direction: column; gap: 4px; margin: 0 6px 14px; font-size: 11px; color: #8a90a2; }
+.ws select { background: #1b2033; color: #fff; border: 1px solid #353c58; border-radius: 6px; padding: 5px 6px; font-size: 12.5px; max-width: 196px; }
+@media (max-width: 1000px) { .ws { margin: 0 8px 0 0; } .ws span { display: none; } }
