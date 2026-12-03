@@ -22,7 +22,7 @@
 <ul>
   <li><b>Every price is clickable to its source.</b> The vendor's words, the file and location, the conversion steps, and the flags.</li>
   <li><b>Evidence check.</b> For text-based files, code searches the source for the model's quote. A quote that isn't there word for word puts the cell in review. Photos can't be checked this way, so they say "check by eye".</li>
-  <li><b>Doubt is shown, never hidden.</b> Low-confidence readings (stains, handwriting), unclear interpretations ("does 38 for the 3-ply cover die-cut trays?"), spec deviations, outliers against the line median, prices far below last year, and unresolved "same as last year" references all become review items.</li>
+  <li><b>Doubt is shown, never hidden.</b> Low-confidence readings (stains, handwriting), unclear interpretations ("does 38 for the 3-ply cover die-cut trays?"), spec deviations (left out of awards unless the buyer includes them), outliers against the line median, prices far below last year, and unresolved "same as last year" references all become review items.</li>
   <li><b>Coverage check.</b> Every RFx line must be in "priced" or "not quoted". Lines the model skipped get added as not quoted, so silence never looks like a price.</li>
   <li><b>The analyst can't invent numbers in tables.</b> Tables and charts reference a tool result by id; the server fills in the rows. Each answer lists its tool calls and a "before you act on this" box.</li>
   <li><b>Award readiness.</b> The award page lists exactly what still blocks a defensible decision, and drafts the clarification email to each vendor from the open items.</li>
@@ -32,7 +32,7 @@
 <h2>Stack</h2>
 <ul>
   <li>Front end: one static page, plain JavaScript, Chart.js and SheetJS. State is kept in the browser.</li>
-  <li>Three serverless functions on Vercel: <code>/api/copilot</code> (tool-use loop that edits the draft), <code>/api/extract</code> (multimodal read: PDF and images go to the model natively, Excel and Word are converted to text first), <code>/api/ask</code> (tool-use loop over five analysis tools).</li>
+  <li>Three serverless functions on Vercel: <code>/api/copilot</code> (tool-use loop that edits the draft), <code>/api/extract</code> (multimodal read: PDF and images go to the model natively, Excel and Word are converted to text first), <code>/api/ask</code> (tool-use loop over six analysis tools, including a weighted ranking on the RFx's own 60/25/15 criteria).</li>
   <li>Model: Claude Sonnet 5.5 for all three loops. Measured on the demo set: about 40 seconds and $0.10 per vendor to read, about $0.03 to $0.07 per analyst question.</li>
   <li>"Load recorded run" replays a saved output of a real extraction run, so a demo doesn't depend on the network. "Read with AI" runs it live.</li>
 </ul>

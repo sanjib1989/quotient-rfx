@@ -229,7 +229,7 @@ export function buildComparison({ rfx, history, extractions, overrides = {}, ass
 // Award scenarios. Every number the analyst shows in a table or chart comes from here.
 export function runScenario(cmp, rfx, history, opts = {}) {
   const {
-    strategy = "lowest_per_line", eligible_vendor_ids = null, quality_gate = "any", include_unverified = true,
+    strategy = "lowest_per_line", eligible_vendor_ids = null, quality_gate = "any", include_unverified = true, include_spec_deviations = false,
     price_basis = "landed", single_vendor_id = null, assignments = null, line_ids = null, name = null,
   } = opts;
   const allowed = new Set(cmp.vendors.filter((id) => {
@@ -243,9 +243,13 @@ export function runScenario(cmp, rfx, history, opts = {}) {
   const lines = (line_ids && line_ids.length ? rfx.lines.filter((l) => line_ids.includes(l.id)) : rfx.lines);
   const out = [];
   const warnings = [];
+  const specExcluded = new Set();
   for (const l of lines) {
-    const options = [...allowed].map((id) => cmp.cells[`${id}:${l.id}`]).filter((c) => c && c[key] != null)
-      .filter((c) => include_unverified || c.status === "ok");
+    const all = [...allowed].map((id) => cmp.cells[`${id}:${l.id}`]).filter((c) => c && c[key] != null);
+    // A lower board spec is not like for like: it stays out of awards unless the buyer includes it.
+    const options = all.filter((c) => include_spec_deviations || c.status !== "spec")
+      .filter((c) => include_unverified || c.status === "ok" || c.accepted);
+    for (const c of all) if (c.status === "spec" && !include_spec_deviations) specExcluded.add(`${c.vendorId}:${l.id}`);
     let pick = null;
     if (strategy === "single_vendor") pick = options.find((c) => c.vendorId === single_vendor_id) || null;
     else if (strategy === "custom" && assignments) pick = options.find((c) => c.vendorId === assignments[l.id]) || null;
@@ -258,7 +262,7 @@ export function runScenario(cmp, rfx, history, opts = {}) {
       fy26_price_inr: base, change_vs_fy26_pct: pick ? r2((pick[key] / base - 1) * 100) : null,
       cell_status: pick?.status || null, cell_flags: pick?.flags || [],
     });
-    if (pick && pick.status !== "ok") warnings.push(`${l.id} awarded on a cell that still needs review (${pick.status}) at ${pick.vendorId}`);
+    if (pick && pick.status !== "ok" && !pick.accepted) warnings.push(`${l.id} awarded on a cell that still needs review (${pick.status}) at ${pick.vendorId}`);
   }
   const covered = out.filter((r) => r.vendor_id);
   const total = covered.reduce((s, r) => s + r.annual_value_inr, 0);
@@ -278,6 +282,37 @@ export function runScenario(cmp, rfx, history, opts = {}) {
     uncovered_lines: out.filter((r) => !r.vendor_id).map((r) => r.line_id),
     vendor_count: by_vendor.length, by_vendor, lines: out,
     warnings: [...new Set(warnings)].slice(0, 12), unverified_cells_used: warnings.length,
+    include_spec_deviations, spec_offers_excluded: [...specExcluded],
     assumptions: cmp.assumptions,
   };
+}
+
+// Weighted evaluation using the RFx's own criteria (default 60% landed cost, 25% quality, 15% delivery).
+// Every rule is fixed and printed with the result, so the ranking can be argued with.
+export const SCORE_RULES = {
+  cost: "Landed price (freight included, estimated where the vendor says extra; conditional discounts only if that assumption is on) on the basket of lines every scored vendor priced like for like (no spec deviations, no missing). Cheapest basket = 100; others = cheapest / theirs x 100.",
+  quality: "Cleared = 100, provisional (last year's answers) = 60, not cleared = 30, not assessed = 0.",
+  delivery: "Lead time 10 days or less = 100, minus 10 points per extra day; not stated = 50. Coverage below 30 lines loses 3 points per missing line.",
+};
+export function scoreVendors(cmp, rfx, opts = {}) {
+  const w = { cost: 60, quality: 25, delivery: 15, ...(opts.weights || {}) };
+  const ids = (opts.vendor_ids && opts.vendor_ids.length ? opts.vendor_ids : cmp.vendors).filter((v) => cmp.vendors.includes(v));
+  const ok = (c) => c && c.landed_inr != null && c.status !== "spec" && c.status !== "excluded";
+  const basket = rfx.lines.filter((l) => ids.every((v) => ok(cmp.cells[`${v}:${l.id}`])));
+  const value = Object.fromEntries(ids.map((v) => [v, basket.reduce((s, l) => s + cmp.cells[`${v}:${l.id}`].landed_inr * l.annual_qty, 0)]));
+  const best = Math.min(...Object.values(value));
+  const qmap = { cleared: 100, provisional: 60, not_cleared: 30, not_assessed: 0 };
+  const total = Object.values(w).reduce((a, b) => a + b, 0) || 1;
+  const rows = ids.map((v) => {
+    const s = cmp.vendorSummary[v];
+    const cost = basket.length ? r2((best / value[v]) * 100) : null;
+    const quality = qmap[s.quality.verdict];
+    const lt = s.lead_time_days;
+    const delivery = r2(Math.max(0, (lt == null ? 50 : lt <= 10 ? 100 : 100 - 10 * (lt - 10)) - 3 * (s.lines_total - s.coverage)));
+    const score = r2(((cost ?? 0) * w.cost + quality * w.quality + delivery * w.delivery) / total);
+    return { vendor_id: v, vendor: s.name, cost_score: cost, quality_score: quality, delivery_score: delivery, weighted_score: score,
+      basket_value_lakh: r2(value[v] / 1e5), quality: QUALITY_LABEL[s.quality.verdict], lead_time_days: lt, lines_priced: s.coverage, open_review_items: s.open_items };
+  }).sort((a, b) => b.weighted_score - a.weighted_score).map((r, i) => ({ rank: i + 1, ...r }));
+  return { weights: w, rules: SCORE_RULES, basket_lines: basket.length, basket_line_ids: basket.map((l) => l.id), rows,
+    note: basket.length < rfx.lines.length ? `Cost is compared on the ${basket.length} lines every scored vendor priced like for like.` : "Cost is compared on all lines." };
 }

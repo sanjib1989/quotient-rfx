@@ -1,4 +1,4 @@
-import { buildComparison, runScenario, DEFAULT_ASSUMPTIONS, QUALITY_LABEL } from "/lib/normalize.js";
+import { buildComparison, runScenario, scoreVendors, SCORE_RULES, DEFAULT_ASSUMPTIONS, QUALITY_LABEL } from "/lib/normalize.js";
 
 // ------------------------------------------------------------------ data + state
 const $ = (s, el = document) => el.querySelector(s);
@@ -431,6 +431,7 @@ function exportComparison() {
 
 // ------------------------------------------------------------------ 4. Ask
 const STARTERS = [
+  "Rank the vendors on our RFx criteria: 60% landed cost, 25% quality, 15% delivery.",
   "What if we split it, cheapest per line, but only among vendors who cleared the quality questionnaire?",
   "Which vendor responses can I not trust yet, and why?",
   "What is the cheapest single-vendor award, and what does it cost us versus splitting?",
@@ -473,13 +474,14 @@ function answerHtml(a, i) {
     <div class="row" style="margin-top:10px">${scen.map((t) => `<button class="btn sm" data-pin='${esc(JSON.stringify(t.input))}'>Use “${esc(t.input.name || t.input.strategy)}” for award</button>`).join("")}<button class="btn sm ghost" data-memo="${i}">Export answer</button></div>
     ${a.followups?.length ? `<div class="chips" style="margin-top:10px">${a.followups.map((f) => `<button class="chip" data-q="${esc(f)}">${esc(f)}</button>`).join("")}</div>` : ""}</div>`;
 }
-const LABELS = { line_id: "Line", description: "Item", plant: "Plant", annual_qty: "Qty/yr", vendor: "Vendor", vendor_id: "Vendor id", price_inr: "Price ₹", annual_value_inr: "Annual ₹", annual_value_lakh: "Annual (₹ L)", fy26_price_inr: "Last year ₹", change_vs_fy26_pct: "vs last year %", cell_status: "Cell status", lines: "Lines", share_pct: "Share %", quality: "Quality", scenario: "Scenario", total_annual_cr: "Total (₹ Cr)", total_annual_lakh: "Total (₹ L)", vendor_count: "Vendors", lines_covered: "Lines covered", unverified_cells_used: "Unverified cells", vendors: "Split", landed_inr: "Landed ₹", ex_works_inr: "Ex-works ₹", status: "Status", flags: "Flags", coverage: "Lines priced", lines_priced: "Lines priced", annual_landed_quoted_lines_lakh: "Quoted lines (₹ L)", quality_reasons: "Why", payment: "Payment", lead_time_days: "Lead time (days)", open_review_items: "Open items", qid: "Q", question: "Question", answer: "Answer", mandatory: "Mandatory" };
+const LABELS = { rank: "#", cost_score: "Cost", quality_score: "Quality", delivery_score: "Delivery", weighted_score: "Weighted", basket_value_lakh: "Basket (₹ L)", line_id: "Line", description: "Item", plant: "Plant", annual_qty: "Qty/yr", vendor: "Vendor", vendor_id: "Vendor id", price_inr: "Price ₹", annual_value_inr: "Annual ₹", annual_value_lakh: "Annual (₹ L)", fy26_price_inr: "Last year ₹", change_vs_fy26_pct: "vs last year %", cell_status: "Cell status", lines: "Lines", share_pct: "Share %", quality: "Quality", scenario: "Scenario", total_annual_cr: "Total (₹ Cr)", total_annual_lakh: "Total (₹ L)", vendor_count: "Vendors", lines_covered: "Lines covered", unverified_cells_used: "Unverified cells", vendors: "Split", landed_inr: "Landed ₹", ex_works_inr: "Ex-works ₹", status: "Status", flags: "Flags", coverage: "Lines priced", lines_priced: "Lines priced", annual_landed_quoted_lines_lakh: "Quoted lines (₹ L)", quality_reasons: "Why", payment: "Payment", lead_time_days: "Lead time (days)", open_review_items: "Open items", qid: "Q", question: "Question", answer: "Answer", mandatory: "Mandatory" };
 const fmtCell = (v, col) => v == null ? "–" : typeof v === "number" ? (/pct/.test(col) ? v.toFixed(1) + "%" : /inr/.test(col) && v > 1e5 ? lakh(v) : v.toLocaleString("en-IN", { maximumFractionDigits: 2 })) : typeof v === "boolean" ? (v ? "Yes" : "No") : esc(v);
 function tableHtml(b) {
   return `<table class="t"><thead><tr>${b.columns.map((c) => `<th>${esc(LABELS[c] || c)}</th>`).join("")}</tr></thead><tbody>${b.data.map((r) => `<tr>${r.map((v, k) => `<td class="${typeof v === "number" ? "num" : ""}">${fmtCell(v, b.columns[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 function drawChart(id, b) {
-  const el = document.getElementById(id); if (!el || !window.Chart) return;
+  const el = document.getElementById(id); if (!el) return;
+  if (!window.Chart) return setTimeout(() => drawChart(id, b), 300); // Chart.js loads deferred from the CDN
   const palette = ["#3b4cca", "#2e9e63", "#e09a1a", "#8b4fd1", "#d33a2f", "#16a3b8"];
   const type = b.chart === "pie" ? "doughnut" : "bar";
   charts.push(new Chart(el, { type, data: { labels: b.labels.map((l) => String(l).length > 28 ? String(l).slice(0, 26) + "…" : l), datasets: b.datasets.map((d, k) => ({ label: LABELS[d.label] || d.label, data: d.data, backgroundColor: type === "doughnut" ? palette : palette[k % palette.length], borderRadius: 4 })) },
@@ -527,13 +529,15 @@ function renderAward() {
   const sel = S.award.preset;
   const opts = sel === "pinned" ? S.award.pinned : sel.startsWith("single:") ? { name: `Single vendor: ${vendorName(sel.slice(7))}`, strategy: "single_vendor", single_vendor_id: sel.slice(7) } : PRESETS[sel] || PRESETS.cleared_only;
   const cmp = opts.assumption_overrides ? buildComparison({ rfx: rfxWithUploads(), history: HISTORY, extractions: S.extractions, overrides: S.overrides, assumptions: { ...S.assumptions, ...opts.assumption_overrides } }) : CMP;
-  const r = runScenario(cmp, rfxWithUploads(), HISTORY, opts);
+  const r = runScenario(cmp, rfxWithUploads(), HISTORY, { ...opts, include_spec_deviations: !!S.award.include_spec });
+  const sc = scoreVendors(cmp, rfxWithUploads(), { weights: S.award.weights });
   const unverified = r.lines.filter((x) => x.vendor_id && x.cell_status !== "ok" && !cmp.cells[`${x.vendor_id}:${x.line_id}`].accepted);
   const badQ = r.by_vendor.filter((b) => cmp.vendorSummary[b.vendor_id].quality.verdict !== "cleared");
   const checks = [
     [unverified.length === 0, unverified.length ? `${unverified.length} awarded price(s) still need review: ${unverified.map((x) => `<a href="#" data-cell="${x.vendor_id}:${x.line_id}">${x.line_id} ${esc(shortName(x.vendor_id))}</a>`).join(", ")}` : "Every awarded price is verified or confirmed"],
     [badQ.length === 0, badQ.length ? `Awarded vendors not cleared on quality: ${badQ.map((b) => `${esc(b.vendor)} (${QUALITY_LABEL[cmp.vendorSummary[b.vendor_id].quality.verdict]})`).join(", ")}` : "All awarded vendors cleared the quality questionnaire"],
     [r.uncovered_lines.length === 0, r.uncovered_lines.length ? `Lines with no award: ${r.uncovered_lines.join(", ")}` : "All 30 lines covered"],
+    [true, r.include_spec_deviations ? "Lower-spec offers are included in this award (your choice)" : `Like for like only: ${r.spec_offers_excluded.length} lower-spec offer(s) left out${r.spec_offers_excluded.length ? " (" + r.spec_offers_excluded.map((k) => k.replace(":", " ")).join(", ") + ")" : ""}`],
     [true, `Assumptions in effect: USD/INR ${cmp.assumptions.fx_usd_inr}, freight ${cmp.assumptions.freight_pct_if_extra}% where extra, conditional discounts ${cmp.assumptions.apply_conditional_discounts ? "applied" : "not applied"}`],
   ];
   const ready = checks.every((c) => c[0]);
@@ -543,7 +547,13 @@ function renderAward() {
     ${sel === "pinned" ? `<option value="pinned" selected>From the analyst: ${esc(S.award.pinned.name || "pinned")}</option>` : ""}
     ${Object.entries(PRESETS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(v.name)}</option>`).join("")}
     ${cmp.vendors.map((v) => `<option value="single:${v}" ${sel === "single:" + v ? "selected" : ""}>Single vendor: ${esc(vendorName(v))}</option>`).join("")}</select>
+    <label class="small"><input type="checkbox" id="pspec" ${S.award.include_spec ? "checked" : ""}> Include lower-spec offers</label>
     <span class="muted small">Computed by the same code the analyst uses.</span></div></div>
+  <div class="card" style="margin-top:14px"><div class="row"><h3 style="margin:0">Weighted evaluation (RFx criteria)</h3><span style="flex:1"></span>
+    <span class="small">Cost <input type="number" id="w-c" value="${sc.weights.cost}" style="width:52px"> Quality <input type="number" id="w-q" value="${sc.weights.quality}" style="width:52px"> Delivery <input type="number" id="w-d" value="${sc.weights.delivery}" style="width:52px"></span></div>
+    <table class="t" style="margin-top:8px"><thead><tr><th>#</th><th>Vendor</th><th class="num">Cost</th><th class="num">Quality</th><th class="num">Delivery</th><th class="num">Weighted</th><th>Quality status</th><th class="num">Lead time</th><th class="num">Lines</th></tr></thead><tbody>
+    ${sc.rows.map((x) => `<tr><td>${x.rank}</td><td><b>${esc(x.vendor)}</b></td><td class="num">${x.cost_score ?? "–"}</td><td class="num">${x.quality_score}</td><td class="num">${x.delivery_score}</td><td class="num"><b>${x.weighted_score}</b></td><td>${esc(x.quality)}</td><td class="num">${x.lead_time_days ?? "–"}</td><td class="num">${x.lines_priced}</td></tr>`).join("")}</tbody></table>
+    <details class="small muted" style="margin-top:6px"><summary>Scoring rules</summary>${sc.note} ${Object.entries(SCORE_RULES).map(([k, v]) => `<div><b>${k}:</b> ${esc(v)}</div>`).join("")}</details></div>
   <div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-top:14px">
     <div class="card"><div class="muted small">Annual value (landed, ex-GST)</div><div class="big">${crore(r.total_annual_inr)}</div></div>
     <div class="card"><div class="muted small">vs last year, same lines</div><div class="big" style="color:${r.change_vs_fy26_pct > 0 ? "var(--bad)" : "var(--ok)"}">${pct(r.change_vs_fy26_pct)}</div></div>
@@ -554,6 +564,8 @@ function renderAward() {
     ${r.lines.map((x) => { const c = cmp.cells[`${x.vendor_id}:${x.line_id}`]; return `<tr><td>${x.line_id}</td><td>${esc(x.description)}</td><td class="small">${x.plant}</td><td>${esc(x.vendor_id ? shortName(x.vendor_id) : "Not covered")}</td><td class="num">${inr(x.price_inr)}</td><td class="num">${lakh(x.annual_value_inr)}</td><td class="num">${pct(x.change_vs_fy26_pct)}</td><td>${x.vendor_id ? `<a href="#" data-cell="${x.vendor_id}:${x.line_id}">${statusPill(x.cell_status, c?.accepted)}</a>` : ""}</td></tr>`; }).join("")}
   </tbody></table></div></div>
   <div class="card"><h3>Decision log</h3>${S.audit.length ? S.audit.slice(-15).reverse().map((h) => `<div class="tiny muted">${new Date(h.at).toLocaleString()} · ${esc(h.what)}</div>`).join("") : '<div class="small muted">No buyer actions yet.</div>'}</div>`;
+  $("#pspec").addEventListener("change", (e) => { S.award = { ...S.award, include_spec: e.target.checked }; S.audit.push({ at: new Date().toISOString(), what: `Lower-spec offers ${e.target.checked ? "included in" : "left out of"} awards` }); save(); renderAward(); });
+  ["#w-c", "#w-q", "#w-d"].forEach((id) => $(id).addEventListener("change", () => { S.award = { ...S.award, weights: { cost: +$("#w-c").value || 0, quality: +$("#w-q").value || 0, delivery: +$("#w-d").value || 0 } }; save(); renderAward(); }));
   $("#psel").addEventListener("change", (e) => { S.award = { ...S.award, preset: e.target.value }; save(); renderAward(); });
   document.querySelectorAll("[data-cell]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); openCell(a.dataset.cell); }));
   $("#pack").addEventListener("click", () => exportAwardPack(r, cmp, checks));
@@ -573,7 +585,7 @@ function clarificationsFor(vid) {
     items.push(`${l.id} ${l.description} (${l.dimensions}): ${why}.`);
   }
   if (["not_assessed", "provisional"].includes(s.quality.verdict)) items.push(`Please complete the supplier questionnaire (${RFX.questionnaire.length} questions) and attach a current ISO 9001 certificate.`);
-  if (s.quality.verdict === "not_cleared" && s.quality.reasons.some((r) => /expired/i.test(r))) items.push("Your ISO 9001 certificate on file has expired. Please send the renewed certificate.");
+  if (s.quality.verdict === "not_cleared" && s.quality.reasons.some((r) => /expired/i.test(r))) items.push("The ISO 9001 certificate you sent has expired. Please send the renewed certificate.");
   if (s.freight.some((f) => f.basis === "extra_at_actuals")) items.push("Please quote freight to each plant as a fixed rate per piece, or confirm delivered prices.");
   if (s.payment_days != null && s.payment_days < 60) items.push(`Our terms are 60 days from GRN; you quoted ${s.payment_days}. Please confirm whether 60 days is possible.`);
   return items;

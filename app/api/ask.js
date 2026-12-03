@@ -5,7 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { client, MODEL, readBody, send, noKey, costUsd, addUsage, apiError } from "../lib/claude.js";
-import { buildComparison, runScenario, QUALITY_LABEL } from "../lib/normalize.js";
+import { buildComparison, runScenario, scoreVendors, QUALITY_LABEL } from "../lib/normalize.js";
 
 const rfx = JSON.parse(await readFile(join(process.cwd(), "data/rfx.json"), "utf8"));
 const history = JSON.parse(await readFile(join(process.cwd(), "data/history.json"), "utf8"));
@@ -36,11 +36,20 @@ const TOOLS = [
       assignments: { type: "object", description: "For custom: map of line id to vendor id, e.g. {\"L01\":\"V1\"}", additionalProperties: { type: "string" } },
       eligible_vendor_ids: { type: "array", items: { type: "string" }, description: "Limit the pool of vendors" },
       quality_gate: { type: "string", enum: ["any", "cleared_only", "cleared_or_provisional"], description: "Quality questionnaire gate" },
-      include_unverified: { type: "boolean", description: "false = only award cells with status ok (no open review items). Default true." },
+      include_unverified: { type: "boolean", description: "false = only award cells with status ok or confirmed by the buyer. Default true." },
+      include_spec_deviations: { type: "boolean", description: "Default false: offers on a lower board spec than the RFx are not like for like and are left out of awards. true only if the buyer asks to include them." },
       price_basis: { type: "string", enum: ["landed", "ex_works"], description: "Default landed (incl. freight to plant)" },
       line_ids: { type: "array", items: { type: "string" }, description: "Restrict to these lines" },
       assumption_overrides: { type: "object", additionalProperties: false, description: "What-if assumptions for this scenario only",
         properties: { fx_usd_inr: { type: "number" }, freight_pct_if_extra: { type: "number" }, apply_conditional_discounts: { type: "boolean" } } },
+    } },
+  },
+  {
+    name: "score_vendors",
+    description: "Rank vendors by the RFx's own evaluation weights (default landed cost 60, quality 25, delivery 15). Fixed, printed rules: cost on the basket of lines every scored vendor priced like for like; quality from the verdict; delivery from lead time and coverage. Use for 'rank the vendors', 'who wins on our criteria', or what-if weights.",
+    input_schema: { type: "object", additionalProperties: false, properties: {
+      weights: { type: "object", additionalProperties: false, properties: { cost: { type: "number" }, quality: { type: "number" }, delivery: { type: "number" } } },
+      vendor_ids: { type: "array", items: { type: "string" }, description: "Score only these vendors (changes the common cost basket)" },
     } },
   },
   {
@@ -75,10 +84,12 @@ const SYSTEM = `You are the procurement analyst inside Quotient, a quote-compari
 How you work:
 - Use the tools for every number. Do not do arithmetic in your head on prices or totals, and never state a figure that did not come from a tool result.
 - The buyer is accountable for this award. Be direct about what the data supports and what it does not. If a result depends on cells still under review, on an assumption (exchange rate, freight estimate, conditional discount) or on missing lines, say so in caveats.
+- The RFx evaluation is landed cost 60%, quality questionnaire 25%, delivery capability 15%. For rankings use score_vendors and quote its rules.
+- Award scenarios leave out lower-spec offers by default (spec_offers_excluded in the result). Mention it when it changes who wins a line.
 - Status meanings: ok = read with high confidence and checked; review = doubt flagged (low confidence reading, unclear interpretation, outlier, unresolved reference); spec = vendor offered a lower board spec than asked, so the price is not like for like; missing = not quoted; unreadable/unresolved = no usable price.
 - Quality verdicts come from the questionnaire and certificates: cleared, provisional (only last year's answers on file), not_cleared, not_assessed.
 - If the buyer asks for something the data cannot answer, say what is missing and what would answer it.
-- Run as few tools as the question needs (often 1 to 3). Prefer one run_scenario per scenario the buyer asked about.
+- Run as few tools as the question needs (often 1 to 3). Make independent calls in parallel in one turn. Never repeat a call you already made. Prefer one run_scenario per scenario the buyer asked about.
 - When a table or chart compares scenarios, call compare_results and reference that result. A table built from one scenario's by_vendor rows shows only that scenario, so title it with that scenario's name.
 - For a recommendation or award question, compare at least two scenarios and say which you would pick and why, in the buyer's interest (cost, quality risk, concentration, open items).
 
@@ -154,8 +165,13 @@ export default async function handler(req, res) {
       const compactLines = r.lines.map((x) => ({ line_id: x.line_id, vendor_id: x.vendor_id, price_inr: x.price_inr, annual_value_lakh: lakh(x.annual_value_inr), change_vs_fy26_pct: x.change_vs_fy26_pct, cell_status: x.cell_status }));
       return { result_id: id, name: r.name, total_annual_inr: r.total_annual_inr, total_annual_cr: r.total_annual_cr, change_vs_fy26_pct: r.change_vs_fy26_pct,
         lines_covered: `${r.lines_covered}/${r.lines_total}`, uncovered_lines: r.uncovered_lines, eligible_vendors: r.eligible_vendors, by_vendor: r.by_vendor,
-        unverified_cells_used: r.unverified_cells_used, warnings: r.warnings, assumptions: r.assumptions, lines: compactLines,
+        unverified_cells_used: r.unverified_cells_used, spec_offers_excluded: r.spec_offers_excluded, warnings: r.warnings, assumptions: r.assumptions, lines: compactLines,
         row_sets: { lines: "line_id, description, plant, annual_qty, vendor, vendor_id, price_inr, annual_value_inr, fy26_price_inr, change_vs_fy26_pct, cell_status", by_vendor: "vendor, vendor_id, lines, annual_value_inr, annual_value_lakh, share_pct, quality" } };
+    }
+    if (name === "score_vendors") {
+      const r = scoreVendors(baseCmp, R, input);
+      const id = store("scores", input, { ...r, name: `Weighted evaluation ${r.weights.cost}/${r.weights.quality}/${r.weights.delivery}` });
+      return { result_id: id, ...r, row_keys: "rank, vendor, vendor_id, cost_score, quality_score, delivery_score, weighted_score, basket_value_lakh, quality, lead_time_days, lines_priced, open_review_items" };
     }
     if (name === "vendor_profile") {
       const ext = state.extractions[input.vendor_id];
@@ -193,13 +209,18 @@ export default async function handler(req, res) {
   try {
     const api = client();
     let final = null;
-    for (let turn = 0; turn < 8; turn++) {
+    const MAX_TURNS = 8;
+    const seen = new Map();
+    for (let turn = 0; turn < MAX_TURNS; turn++) {
+      const last = turn === MAX_TURNS - 1;
+      if (last) messages.push({ role: "user", content: "You have enough results. Write the final JSON answer now from the results you already have." });
       const stream = api.beta.messages.stream({
         model: MODEL, max_tokens: 16000,
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
         output_config: { effort: "medium" },
         cache_control: { type: "ephemeral" },
         system: SYSTEM, tools: TOOLS, messages,
+        ...(last ? { tool_choice: { type: "none" } } : {}),
       });
       const msg = await stream.finalMessage();
       addUsage(usage, msg.usage);
@@ -209,7 +230,9 @@ export default async function handler(req, res) {
       if (msg.stop_reason === "tool_use" && uses.length) {
         const out = uses.map((u) => {
           let r;
-          try { r = exec(u.name, u.input || {}); } catch (e) { r = { error: String(e.message || e) }; }
+          const sig = u.name + JSON.stringify(u.input || {});
+          if (seen.has(sig)) r = { note: `Same call already answered as ${seen.get(sig)}. Use that result and write the final answer.`, result_id: seen.get(sig) };
+          else { try { r = exec(u.name, u.input || {}); } catch (e) { r = { error: String(e.message || e) }; } if (r.result_id) seen.set(sig, r.result_id); }
           trace.push({ tool: u.name, input: u.input, result_id: r.result_id || null, error: r.error || null });
           return { type: "tool_result", tool_use_id: u.id, content: JSON.stringify(r), ...(r.error ? { is_error: true } : {}) };
         });
