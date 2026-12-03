@@ -178,3 +178,27 @@ body { overflow-x: hidden; }
 .ws { display: flex; flex-direction: column; gap: 4px; margin: 0 6px 14px; font-size: 11px; color: #8a90a2; }
 .ws select { background: #1b2033; color: #fff; border: 1px solid #353c58; border-radius: 6px; padding: 5px 6px; font-size: 12.5px; max-width: 196px; }
 @media (max-width: 1000px) { .ws { margin: 0 8px 0 0; } .ws span { display: none; } }
+
+/* sourcing-event header */
+.evbar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 10px 28px; background: #fff; border-bottom: 1px solid var(--line); }
+.evbar:empty { display: none; }
+.ev-id { display: flex; flex-direction: column; min-width: 0; }
+.ev-code { font-size: 11.5px; font-weight: 600; color: var(--ink-3); letter-spacing: .3px; }
+.ev-title { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
+.ev-facts { display: flex; gap: 22px; flex-wrap: wrap; margin-left: auto; }
+.ev-facts > div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.ev-facts > div > span:first-child { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .3px; }
+.warn-t { color: var(--warn); }
+/* grid: lowest bid tint, totals */
+.matrix td.cell.l1 { background: #f1faf4; }
+.matrix tfoot td { border-top: 1px solid var(--line); background: #fafbfc; font-size: 13px; vertical-align: middle; }
+.matrix tfoot tr:first-child td { border-top: 2px solid #d5d9e2; }
+.matrix tfoot td.stick { background: #fafbfc; }
+.matrix tfoot .sub { display: block; font-size: 11px; color: var(--ink-3); }
+.matrix tfoot td.l1t b { color: var(--ok); }
+/* scenario table */
+.scen tbody tr { cursor: pointer; }
+.scen tbody tr:hover td { background: #f6f7fb; }
+.scen tbody tr.on td { background: var(--brand-2); }
+.scen tbody tr.on td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+@media (max-width: 1000px) { .evbar { padding: 10px 14px; } .ev-facts { margin-left: 0; gap: 14px; } }

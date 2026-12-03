@@ -96,6 +96,24 @@ function renderSwitch() {
   el.innerHTML = `<label class="ws"><span>Working on</span><select id="ws-sel"><option value="demo" ${isDemo() ? "selected" : ""}>${esc(DEMO_RFX.title)}</option><option value="draft" ${!isDemo() ? "selected" : ""}>${esc(S.publishedRfx.title)} (your draft)</option></select></label>`;
   $("#ws-sel").addEventListener("change", (e) => switchWorkspace(e.target.value));
 }
+function renderEventBar() {
+  const el = $("#evbar"); if (!el || !RFX) return;
+  const vs = rfxWithUploads().vendors;
+  const read = vs.filter((v) => S.extractions[v.id]).length;
+  const open = openKeys().length;
+  const stage = !read ? ["", "Awaiting responses"] : open ? ["warn", "Evaluating"] : ["ok", "Ready to award"];
+  const due = RFX.due ? new Date(RFX.due).toString() !== "Invalid Date" ? new Date(RFX.due).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : RFX.due : "Not set";
+  const spend = isDemo() ? RFX.lines.reduce((s, l) => s + (HISTORY.fy26_contract_price[l.id] || 0) * l.annual_qty, 0) : null;
+  el.innerHTML = `<div class="ev-id"><span class="ev-code">${esc(RFX.id)}</span><span class="ev-title">${esc(RFX.title)}</span></div>
+    <div class="ev-facts">
+      <div><span>Stage</span><span class="pill ${stage[0]}">${stage[1]}</span></div>
+      <div><span>Due</span><b>${esc(due)}</b></div>
+      <div><span>Lines</span><b>${RFX.lines.length}</b></div>
+      <div><span>Responses read</span><b>${read} / ${vs.length}</b></div>
+      ${spend ? `<div><span>Last year's spend</span><b>${crore(spend)}</b></div>` : ""}
+      <div><span>Open review items</span><b class="${open ? "warn-t" : ""}">${read ? open : "–"}</b></div>
+    </div>`;
+}
 function render() {
   renderSwitch();
   recompute();
@@ -105,6 +123,7 @@ function render() {
   const ok = openKeys().length; const nb = $("#nav-open"); nb.hidden = !ok; nb.textContent = ok;
   $("#title").textContent = TITLES[view][0]; $("#subtitle").textContent = TITLES[view][1]; $("#topright").innerHTML = "";
   closeDrawer();
+  renderEventBar();
   ({ rfx: renderRfx, responses: renderResponses, compare: renderCompare, ask: renderAsk, award: renderAward })[view]();
 }
 function go(v) { view = v; location.hash = v; render(); $(".main").scrollTop = 0; }
@@ -372,7 +391,7 @@ function renderCompare() {
       <div class="legend"><span><i class="st ok"></i>Verified</span><span><i class="st review"></i>Needs review</span><span><i class="st spec"></i>Lower spec</span><span><i class="st unreadable"></i>Unreadable</span><span><i class="st missing"></i>Not quoted</span><span style="color:var(--ok);font-weight:700">Lowest</span></div>
       <select id="flt" class="btn sm"><option value="all">All 30 lines</option><option value="open" ${cmpFilter === "open" ? "selected" : ""}>Lines with open items</option><option value="nok" ${cmpFilter === "nok" ? "selected" : ""}>Lines with any flag</option></select></div>
     <div class="scroll matrix-wrap"><table class="t matrix"><thead><tr><th class="stick">Line</th><th class="num">Qty / yr</th><th class="num">Last year</th>${vids.map((v) => `<th class="num" title="${esc(vendorName(v))}">${esc(shortName(v))}</th>`).join("")}</tr></thead>
-    <tbody>${lines.map((l) => matrixRow(l, vids)).join("")}</tbody></table></div></div>
+    <tbody>${lines.map((l) => matrixRow(l, vids)).join("")}</tbody>${matrixFoot(vids)}</table></div></div>
   <div class="card"><h3>Vendors</h3><table class="t vtable"><thead><tr><th>Vendor</th><th>Sent</th><th class="num">Lines priced</th><th>Quality</th><th class="num">Payment</th><th class="num">Lead time</th><th>Discount</th><th class="num">To review</th></tr></thead>
     <tbody>${vids.map((v) => vendorRow(v)).join("")}</tbody></table></div>`;
   $("#rev")?.addEventListener("click", () => openCell(open[0]));
@@ -394,14 +413,32 @@ function vendorRow(v) {
 
 function matrixRow(l, vids) {
   const cells = vids.map((v) => CMP.cells[`${v}:${l.id}`]);
-  const priced = cells.filter((c) => c.landed_inr != null && c.status !== "excluded");
+  const priced = cells.filter((c) => c.landed_inr != null && c.status !== "excluded" && c.status !== "spec");
   const min = priced.length ? Math.min(...priced.map((c) => c.landed_inr)) : null;
   return `<tr><td class="stick"><span class="lid">${l.id}</span> ${esc(l.description)}<div class="tiny muted">${l.ply}-ply · ${esc(l.dimensions)} · ${l.plant}</div></td><td class="num small">${l.annual_qty.toLocaleString("en-IN")}</td><td class="num small muted">${inr(HISTORY.fy26_contract_price[l.id])}</td>
     ${cells.map((c) => {
       const st = c.accepted && c.status !== "spec" ? "ok" : c.status;
-      const sub = c.landed_inr != null ? (c.currency_quoted === "USD" ? "from USD" : c.raw?.basis === "derived_from_rate_per_kg" ? "from ₹/kg" : c.raw?.basis === "reference_to_previous_rates" ? "last year's" : c.raw?.price_unit === "per_100" ? "from /100" : c.raw?.gst_treatment === "included" ? "GST removed" : "") : (STATUS[c.status]?.[1] || "");
-      return `<td class="cell ${c.landed_inr === min && priced.length > 1 ? "l1" : ""} ${c.landed_inr == null ? "missing" : ""}" data-k="${c.key}"><span class="st ${st}"></span><span class="v">${c.landed_inr != null ? inr(c.landed_inr) : "—"}</span><span class="sub">${esc(sub)}</span></td>`;
+      const how = c.landed_inr != null ? (c.currency_quoted === "USD" ? "from USD" : c.raw?.basis === "derived_from_rate_per_kg" ? "from ₹/kg" : c.raw?.basis === "reference_to_previous_rates" ? "last year's" : c.raw?.price_unit === "per_100" ? "from /100" : c.raw?.gst_treatment === "included" ? "GST removed" : "") : (STATUS[c.status]?.[1] || "");
+      const isL1 = c.landed_inr != null && c.landed_inr === min && priced.length > 1 && c.status !== "spec";
+      const delta = c.landed_inr != null && min && !isL1 ? `+${Math.round((c.landed_inr / min - 1) * 100)}%` : isL1 ? "Lowest" : "";
+      const sub = [delta, how].filter(Boolean).join(" · ");
+      return `<td class="cell ${isL1 ? "l1" : ""} ${c.landed_inr == null ? "missing" : ""}" data-k="${c.key}" title="${esc(STATUS[st]?.[1] || "")}"><span class="st ${st}"></span><span class="v">${c.landed_inr != null ? inr(c.landed_inr) : "—"}</span><span class="sub">${esc(sub)}</span></td>`;
     }).join("")}</tr>`;
+}
+
+function matrixFoot(vids) {
+  // Totals on the lines every vendor priced like for like, so the column totals are comparable.
+  const common = RFX.lines.filter((l) => vids.every((v) => { const c = CMP.cells[`${v}:${l.id}`]; return c.landed_inr != null && c.status !== "spec" && c.status !== "excluded"; }));
+  const tot = vids.map((v) => common.reduce((s, l) => s + CMP.cells[`${v}:${l.id}`].landed_inr * l.annual_qty, 0));
+  const best = Math.min(...tot);
+  const base = common.reduce((s, l) => s + (HISTORY.fy26_contract_price[l.id] || 0) * l.annual_qty, 0);
+  const order = [...tot].sort((a, b) => a - b);
+  return `<tfoot>
+    <tr><td class="stick"><b>Annual value, like-for-like basket</b><div class="tiny muted">${common.length} lines every vendor priced at RFx spec</div></td><td></td><td class="num small muted">${base ? lakh(base) : "–"}</td>
+      ${tot.map((t) => `<td class="num ${t === best ? "l1t" : ""}"><b>${lakh(t)}</b><span class="sub">${t === best ? "Rank 1" : `Rank ${order.indexOf(t) + 1} · +${Math.round((t / best - 1) * 100)}%`}</span></td>`).join("")}</tr>
+    <tr><td class="stick">Lines priced</td><td></td><td></td>${vids.map((v) => `<td class="num">${CMP.vendorSummary[v].coverage} / ${RFX.lines.length}</td>`).join("")}</tr>
+    <tr><td class="stick">Quality</td><td></td><td></td>${vids.map((v) => `<td class="num">${qPill(CMP.vendorSummary[v].quality.verdict)}</td>`).join("")}</tr>
+  </tfoot>`;
 }
 
 // cell drawer
@@ -602,6 +639,21 @@ async function ask(q) {
 }
 
 // ------------------------------------------------------------------ 5. Award
+function scenarioCompare(cmp, sel) {
+  const rows = [...Object.entries(PRESETS).map(([k, v]) => [k, v]), ...cmp.vendors.map((v) => [`single:${v}`, { name: `Single vendor: ${shortName(v)}`, strategy: "single_vendor", single_vendor_id: v }])];
+  const res = rows.map(([k, o]) => [k, runScenario(cmp, rfxWithUploads(), HISTORY, { ...o, include_spec_deviations: !!S.award.include_spec })]);
+  const ok = res.filter(([, r]) => r.lines_covered > 0);
+  const best = Math.min(...ok.filter(([, r]) => r.lines_covered === r.lines_total).map(([, r]) => r.total_annual_inr));
+  return `<div class="card" style="margin-top:14px"><div class="row"><h3 style="margin:0">Scenarios side by side</h3><span class="muted small">Click a row to make it the selected scenario.</span></div>
+    <table class="t scen" style="margin-top:8px"><thead><tr><th>Scenario</th><th class="num">Annual value</th><th class="num">vs last year</th><th class="num">Lines covered</th><th>Split</th><th class="num">Unverified prices used</th><th>Quality of awarded vendors</th></tr></thead><tbody>
+    ${res.map(([k, r]) => { const bad = r.by_vendor.filter((b) => cmp.vendorSummary[b.vendor_id].quality.verdict !== "cleared").length; return `<tr data-scen="${k}" class="${k === sel ? "on" : ""}"><td><b>${esc(r.name)}</b></td>
+      <td class="num">${r.lines_covered ? crore(r.total_annual_inr) : "–"}${r.total_annual_inr === best ? ' <span class="pill ok">Lowest full award</span>' : ""}</td><td class="num">${pct(r.change_vs_fy26_pct)}</td>
+      <td class="num ${r.lines_covered < r.lines_total ? "warn-t" : ""}">${r.lines_covered} / ${r.lines_total}</td>
+      <td class="small">${r.by_vendor.map((b) => `${esc(shortName(b.vendor_id))} ${Math.round(b.share_pct)}%`).join(", ") || "–"}</td>
+      <td class="num ${r.unverified_cells_used ? "warn-t" : ""}">${r.unverified_cells_used}</td>
+      <td>${!r.lines_covered ? "–" : bad ? `<span class="pill warn">${bad} not cleared</span>` : '<span class="pill ok">All cleared</span>'}</td></tr>`; }).join("")}
+    </tbody></table></div>`;
+}
 const PRESETS = {
   cleared_only: { name: "Cheapest per line, cleared vendors only", strategy: "lowest_per_line", quality_gate: "cleared_only" },
   cleared_or_provisional: { name: "Cheapest per line, cleared or provisional", strategy: "lowest_per_line", quality_gate: "cleared_or_provisional" },
@@ -645,6 +697,7 @@ function renderAward() {
     <div class="card"><div class="muted small">vs last year, same lines</div><div class="big" style="color:${r.change_vs_fy26_pct > 0 ? "var(--bad)" : "var(--ok)"}">${pct(r.change_vs_fy26_pct)}</div></div>
     <div class="card"><div class="muted small">Vendors</div><div class="big">${r.vendor_count}</div><div class="small muted">${r.by_vendor.map((b) => `${esc(shortName(b.vendor_id))} ${Math.round(b.share_pct)}%`).join(" · ")}</div></div>
     <div class="card"><div class="muted small">Lines covered</div><div class="big">${r.lines_covered}/${r.lines_total}</div></div></div>
+  ${scenarioCompare(cmp, sel)}
   <div class="card" style="margin-top:14px"><h3>Can I defend this award? ${ready ? '<span class="pill ok">Ready</span>' : '<span class="pill warn">Not yet</span>'}</h3>${checks.map(([ok, t]) => `<div class="gap">${ok ? ICON.ok : ICON.warn} ${t}</div>`).join("")}</div>
   <div class="card"><h3>Award by line</h3><div class="scroll" style="max-height:none"><table class="t"><thead><tr><th>Line</th><th>Item</th><th>Plant</th><th>Vendor</th><th class="num">Price ₹</th><th class="num">Annual</th><th class="num">vs last year</th><th>Status</th></tr></thead><tbody>
     ${r.lines.map((x) => { const c = cmp.cells[`${x.vendor_id}:${x.line_id}`]; return `<tr><td>${x.line_id}</td><td>${esc(x.description)}</td><td class="small">${x.plant}</td><td>${esc(x.vendor_id ? shortName(x.vendor_id) : "Not covered")}</td><td class="num">${inr(x.price_inr)}</td><td class="num">${lakh(x.annual_value_inr)}</td><td class="num">${pct(x.change_vs_fy26_pct)}</td><td>${x.vendor_id ? `<a href="#" data-cell="${x.vendor_id}:${x.line_id}">${statusPill(x.cell_status, c?.accepted)}</a>` : ""}</td></tr>`; }).join("")}
@@ -652,6 +705,7 @@ function renderAward() {
   <div class="card"><h3>Decision log</h3>${S.audit.length ? S.audit.slice(-15).reverse().map((h) => `<div class="tiny muted">${new Date(h.at).toLocaleString()} · ${esc(h.what)}</div>`).join("") : '<div class="small muted">No buyer actions yet.</div>'}</div>`;
   $("#pspec").addEventListener("change", (e) => { S.award = { ...S.award, include_spec: e.target.checked }; S.audit.push({ at: new Date().toISOString(), what: `Lower-spec offers ${e.target.checked ? "included in" : "left out of"} awards` }); save(); renderAward(); });
   ["#w-c", "#w-q", "#w-d"].forEach((id) => $(id).addEventListener("change", () => { S.award = { ...S.award, weights: { cost: +$("#w-c").value || 0, quality: +$("#w-q").value || 0, delivery: +$("#w-d").value || 0 } }; save(); renderAward(); }));
+  document.querySelectorAll("tr[data-scen]").forEach((tr) => tr.addEventListener("click", () => { S.award = { ...S.award, preset: tr.dataset.scen }; save(); renderAward(); document.querySelector(".scen")?.closest(".card")?.nextElementSibling?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   $("#psel").addEventListener("change", (e) => { S.award = { ...S.award, preset: e.target.value }; save(); renderAward(); });
   document.querySelectorAll("[data-cell]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); openCell(a.dataset.cell); }));
   $("#pack").addEventListener("click", () => exportAwardPack(r, cmp, checks));
