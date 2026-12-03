@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Quotient works</title><link rel="stylesheet" href="/styles.css">
-<style>body{background:#fff}.wrap{max-width:860px;margin:0 auto;padding:36px 24px 60px}h1{margin:0 0 6px}h2{margin:30px 0 8px;font-size:18px}p,li{color:#2b2f38}code{font-family:var(--mono);font-size:12.5px;background:#f3f4f7;padding:1px 5px;border-radius:4px}.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}.flow div{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px}.flow b{display:block;margin-bottom:4px}.who{display:inline-block;font-size:11px;border-radius:10px;padding:1px 7px;margin-top:6px}.ai{background:var(--brand-2);color:var(--brand)}.code{background:var(--ok-bg);color:var(--ok)}.human{background:var(--warn-bg);color:var(--warn)}</style></head>
+<style>body{background:#fff}.wrap{max-width:860px;margin:0 auto;padding:36px 24px 60px}h1{margin:0 0 6px}h2{margin:30px 0 8px;font-size:18px}p,li{color:#2b2f38}code{font-family:var(--mono);font-size:12.5px;background:#f3f4f7;padding:1px 5px;border-radius:4px}.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.flow div{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px}.flow b{display:block;margin-bottom:4px}.who{display:inline-block;font-size:11px;border-radius:10px;padding:1px 7px;margin-top:6px}.ai{background:var(--brand-2);color:var(--brand)}.code{background:var(--ok-bg);color:var(--ok)}.human{background:var(--warn-bg);color:var(--warn)}</style></head>
 <body><div class="wrap">
 <a href="/">← Back to the app</a>
 <h1 style="margin-top:14px">How Quotient works</h1>
@@ -12,6 +12,7 @@
   <div><b>2. Send</b>Email channel, stubbed. Vendors reply in any format. A drafted RFx gets its own workspace.<br><span class="who code">stub</span></div>
   <div><b>3. Read</b>Claude reads each reply (Excel, PDF, Word, photo, email) against the 30 lines and quotes its evidence.<br><span class="who ai">AI</span></div>
   <div><b>4. Level</b>Code converts units, currency, GST, freight, discounts; checks evidence; flags doubt.<br><span class="who code">code</span> <span class="who human">buyer</span></div>
+  <div><b>4. Clarify and negotiate</b>Clarification emails from the open flags; replies read against those items only and applied as an approved diff. Should-cost and a negotiation brief per vendor.<br><span class="who ai">AI</span> <span class="who code">code</span> <span class="who human">buyer</span></div>
   <div><b>5. Ask</b>Analyst picks analyses; deterministic tools compute every number.<br><span class="who ai">AI</span> <span class="who code">code</span></div>
 </div>
 

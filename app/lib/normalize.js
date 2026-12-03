@@ -110,13 +110,19 @@ export function normaliseCell({ line, ext, vendorId, history, overrides, a }) {
   // Freight to the line's plant
   const fr = freightFor(ext, line.plant);
   let freight = 0;
-  if (!fr || fr.basis === "not_stated") {
+  if (src.freight_per_piece != null && src.freight_per_piece !== "") {
+    freight = Number(src.freight_per_piece) || 0;
+    steps.push(`Freight to ${line.plant}: + INR ${freight} per piece (line-specific, from the vendor)`);
+  } else if (!fr || fr.basis === "not_stated") {
     flags.push(`Freight to ${line.plant} not stated: assumed included`);
   } else if (fr.basis === "included") {
     // nothing
   } else if (fr.basis === "extra_per_unit") {
     freight = fr.value || 0;
     steps.push(`Freight to ${line.plant}: + INR ${freight} per piece`);
+  } else if (fr.basis === "extra_percent" && fr.value) {
+    freight = net * (fr.value / 100);
+    steps.push(`Freight to ${line.plant}: + ${fr.value}% (vendor's rate) = + INR ${r2(freight)}`);
   } else {
     freight = net * (a.freight_pct_if_extra / 100);
     steps.push(`Freight to ${line.plant} at actuals: + ${a.freight_pct_if_extra}% assumed = + INR ${r2(freight)}`);
@@ -156,7 +162,8 @@ export function qualityVerdict(ext, vendorId, history, a, rfx = null) {
   const reasons = [];
   // Only answers to the mandatory questions count as "answered" (a reply to the payment question alone is not a quality answer).
   const answered = answers.filter((q) => mandatory.includes(q.qid) && q.status && q.status !== "not_answered");
-  const isoDoc = (ext?.documents || []).find((d) => /iso\s*9001/i.test(`${d.doc_type} ${d.note || ""}`));
+  const isoDocs = (ext?.documents || []).filter((d) => /iso\s*9001/i.test(`${d.doc_type} ${d.note || ""}`) && d.valid_until);
+  const isoDoc = isoDocs.sort((x, y) => (y.valid_until > x.valid_until ? 1 : -1))[0];
   const isoUntil = isoDoc?.valid_until || master.iso_9001_valid_until || null;
   const isoValid = isoUntil ? isoUntil >= a.award_date : false;
 

@@ -122,11 +122,14 @@ def main():
             ("responses", "Five replies in five shapes. Each is read live by Claude, or replayed from a recorded run. Any file can be uploaded."),
             ("compare", "The levelled comparison: INR per piece, ex-GST, landed. Status dots show what's verified, in review, a spec deviation or missing."),
             ("drawer", "Click any price: what the vendor wrote, where, the conversion steps (code, not the model), the flags, and the source."),
+            ("clarify", "Clarification round: each vendor's reply is read against only its open items and shown as a before/after diff the buyer approves. A should-cost and negotiation tab sits next to it."),
             ("award", "Award decision: scenario totals, a 'can I defend this?' checklist, award by line, clarification emails and the award pack.")]
     for name, cap in caps:
         p = SHOTS / f"{name}.png"
         if p.exists():
-            img = Image(str(p), width=W, height=W * 900 / 1440)
+            from PIL import Image as _I
+            iw, ih = _I.open(p).size
+            img = Image(str(p), width=W, height=W * ih / iw)
             story.append(KeepTogether([img, Paragraph(cap, st["cap"])]))
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     print("wrote", OUT)
