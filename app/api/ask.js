@@ -64,7 +64,7 @@ const TOOLS = [
   },
 ];
 
-const ANSWER_SPEC = `When you have what you need, reply with ONE JSON object only (no prose around it, no code fences):
+const ANSWER_SPEC = `When you have what you need, reply with ONE JSON object only, as plain text in your message (never as a tool call; there is no tool for the answer), with no prose around it and no code fences:
 {
   "answer_markdown": "The answer for the buyer, 40 to 180 words. Lead with the answer. Use INR with lakh/crore. Name vendors.",
   "blocks": [
