@@ -6,6 +6,11 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const inr = (x, d = 2) => (x == null ? "–" : "₹" + Number(x).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const lakh = (x) => (x == null ? "–" : "₹" + (x / 1e5).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + " L");
 const crore = (x) => (x == null ? "–" : "₹" + (x / 1e7).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Cr");
+const FIELD = { price_basis: "Price basis", payment: "Payment", validity: "Validity", quality: "Quality", evaluation: "Evaluation", delivery: "Delivery", response_format: "Response format",
+  due_date: "Due date", issue_date: "Issue date", contract_period: "Contract period", currency: "Currency", category: "Category", plants: "Plants" };
+const fieldLabel = (k) => FIELD[k] || (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " ");
+const ICON = { ok: '<span class="ic ok" aria-label="OK">&#10003;</span>', warn: '<span class="ic warn" aria-label="Open">!</span>' };
+const aiNote = (t) => `<div class="ainote"><span class="ailabel">AI</span>${esc(t)}</div>`;
 const pct = (x) => (x == null ? "–" : (x > 0 ? "+" : "") + x.toFixed(1) + "%");
 
 const DEMO = {
@@ -29,7 +34,7 @@ let CMP = null;
 function rfxWithUploads() { return S.uploads.length ? { ...RFX, vendors: [...RFX.vendors, ...S.uploads] } : RFX; }
 function recompute() { CMP = Object.keys(S.extractions).length ? buildComparison({ rfx: rfxWithUploads(), history: HISTORY, extractions: S.extractions, overrides: S.overrides, assumptions: S.assumptions }) : null; }
 const vendorName = (id) => rfxWithUploads().vendors.find((v) => v.id === id)?.name || id;
-const shortName = (id) => vendorName(id).replace(/ (Pvt Ltd|Industries|Corrugators|Packaging|Packers|Corrugated Boxes|\(India\)).*$/, "");
+const shortName = (id) => vendorName(id).replace(/ (Pvt Ltd|Industries|Corrugators|Packaging|Packers|Corrugated Boxes|\(India\)).*$/, "") || vendorName(id);
 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 
@@ -114,7 +119,7 @@ function renderSentRfx() {
     <div class="card"><div class="muted small">Buyer</div><div class="big" style="font-size:17px">${esc(r.buyer.name)}</div><div class="small muted">${esc(r.buyer.role)} · ${esc(r.buyer.company)}</div></div>
   </div>
   <div class="card" style="margin-top:14px"><h3>Scope and terms</h3><p class="small" style="margin-top:0">${esc(r.scope)}</p>
-    <dl class="kv">${Object.entries(r.terms).map(([k, v]) => `<dt>${esc(k.replace("_", " "))}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+    <dl class="kv">${Object.entries(r.terms).map(([k, v]) => `<dt>${esc(fieldLabel(k))}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
   <div class="card"><h3>Line items</h3>${rfxLinesTable(r.lines)}</div>
   <div class="card"><h3>Supplier questionnaire</h3>${questionnaireTable(r.questionnaire)}</div>
   <div class="card"><h3>Invited vendors</h3><table class="t"><tbody>${r.vendors.map((v) => `<tr><td><b>${esc(v.name)}</b></td><td>${esc(v.city)}</td><td>${esc(v.contact)}</td><td class="muted">${esc(v.email)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -131,7 +136,7 @@ function renderCopilot() {
   const rd = c.readiness;
   $("#rfxbody").innerHTML = `<div class="copilot">
     <div class="card chatcol"><h3>Co-pilot</h3>
-      <div class="chatlog" id="cplog">${c.messages.length ? c.messages.map((m) => `<div class="msg ${m.role === "user" ? "user" : "bot"}">${m.role === "user" ? esc(m.content) : md(m.content)}${m.changes?.length ? `<div class="change">✓ ${m.changes.map(esc).join(" · ")}</div>` : ""}</div>`).join("") : `<div class="muted small">Describe what you need the way you would to a colleague. The co-pilot drafts the RFx on the right and asks only what it cannot infer.</div><div class="chips" style="margin-top:10px">${COPILOT_STARTERS.slice(0, 1).map((s) => `<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}
+      <div class="chatlog" id="cplog">${c.messages.length ? c.messages.map((m) => `<div class="msg ${m.role === "user" ? "user" : "bot"}">${m.role === "user" ? esc(m.content) : md(m.content)}${m.changes?.length ? `<div class="change">Changed: ${m.changes.map(esc).join(" · ")}</div>` : ""}</div>`).join("") : `<div class="muted small">Describe what you need the way you would to a colleague. The co-pilot drafts the RFx on the right and asks only what it cannot infer.</div><div class="chips" style="margin-top:10px">${COPILOT_STARTERS.slice(0, 1).map((s) => `<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}
       ${busy.copilot ? `<div class="msg bot"><span class="spin"></span> <span class="muted small">Drafting…</span></div>` : ""}</div>
       ${c.messages.length ? `<div class="chips" style="margin-top:10px">${COPILOT_STARTERS.slice(1).map((s) => `<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>` : ""}
       <div class="composer"><textarea id="cpin" placeholder="e.g. add a 7-ply heavy-duty carton for air coolers, 15,000 a year"></textarea><button class="btn primary" id="cpsend" ${busy.copilot ? "disabled" : ""}>Send</button></div>
@@ -140,11 +145,11 @@ function renderCopilot() {
     <div>${d ? `
       <div class="card"><div class="row"><h3 style="margin:0">${esc(d.header.title || "Untitled RFx")}</h3><span class="grow" style="flex:1"></span>${rd?.ready ? '<span class="pill ok">Ready to send</span>' : `<span class="pill warn">${rd?.gaps.length || 0} gap(s)</span>`}<button class="btn sm" id="cpsendrfx">Send to vendors…</button></div>
         <p class="small muted">${esc(d.header.scope || "")}</p>
-        ${rd && !rd.ready ? `<div>${rd.gaps.map((g) => `<div class="gap">⚠️ ${esc(g)}</div>`).join("")}</div>` : ""}
-        <dl class="kv" style="margin-top:8px">${Object.entries(d.header).filter(([k, v]) => v && k !== "title" && k !== "scope").map(([k, v]) => `<dt>${esc(k.replace("_", " "))}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : v)}</dd>`).join("")}</dl></div>
+        ${rd && !rd.ready ? `<div>${rd.gaps.map((g) => `<div class="gap">${ICON.warn} ${esc(g)}</div>`).join("")}</div>` : ""}
+        <dl class="kv" style="margin-top:8px">${Object.entries(d.header).filter(([k, v]) => v && k !== "title" && k !== "scope").map(([k, v]) => `<dt>${esc(fieldLabel(k))}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : v)}</dd>`).join("")}</dl></div>
       <div class="card"><h3>Line items (${d.lines.length})</h3>${d.lines.length ? rfxLinesTable(d.lines) : '<div class="muted small">None yet</div>'}</div>
       <div class="card"><h3>Questionnaire</h3>${d.questionnaire.length ? questionnaireTable(d.questionnaire) : '<div class="muted small">None yet</div>'}</div>
-      <div class="card"><h3>Terms</h3><dl class="kv">${Object.entries(d.terms).map(([k, v]) => `<dt>${esc(k.replace("_", " "))}</dt><dd>${esc(v)}</dd>`).join("") || '<span class="muted small">None yet</span>'}</dl></div>
+      <div class="card"><h3>Terms</h3><dl class="kv">${Object.entries(d.terms).map(([k, v]) => `<dt>${esc(fieldLabel(k))}</dt><dd>${esc(v)}</dd>`).join("") || '<span class="muted small">None yet</span>'}</dl></div>
       <div class="card"><h3>Vendors</h3>${d.vendors.length ? d.vendors.map((v) => `<div>${esc(v.name)} <span class="muted small">${esc(v.email || "")}</span></div>`).join("") : '<div class="muted small">None yet</div>'}</div>`
       : `<div class="card"><h3>Draft RFx</h3><div class="muted">The draft builds here as you talk. Each change is applied by code through a tool call, so you can see exactly what moved.</div></div>`}</div></div>`;
   const send = async (text) => {
@@ -153,7 +158,7 @@ function renderCopilot() {
     try {
       const j = await api("/api/copilot", { messages: c.messages.map((m) => ({ role: m.role, content: m.content })), draft: c.draft });
       c.messages.push({ role: "assistant", content: j.reply, changes: j.changes }); c.draft = j.draft; c.readiness = j.readiness;
-    } catch (e) { c.messages.push({ role: "assistant", content: "⚠️ " + e.message }); }
+    } catch (e) { c.messages.push({ role: "assistant", content: "**Something went wrong:** " + e.message }); }
     busy.copilot = false; save(); if (view === "rfx" && rfxTab === "draft") renderCopilot();
     const log = $("#cplog"); if (log) log.scrollTop = log.scrollHeight;
   };
@@ -208,13 +213,14 @@ function renderResponses() {
     <div class="small muted">Each vendor got a unique reply-to address for this RFx. Replies and attachments land here as they arrive. Nobody was forced into the template. <b>Read all</b> sends every response to Claude now (about 40 seconds, in parallel). <b>Load recorded run</b> shows the output of an earlier live run of this same code, with no API call.</div></div></div></div>
   <div class="card"><h3>Inbox: ${vs.length} responses to ${esc(RFX.id)}</h3>${vs.map(respRow).join("")}</div>
   <div class="card"><h3>Try it with your own file</h3><div class="small muted" style="margin-bottom:8px">Drop any vendor reply: PDF, photo, Excel, Word or email text (4 MB max). It is read live against the same 30 lines, and joins the comparison as a new vendor or replaces one.</div>
-    <div class="drop" id="drop">Drop files here or <label class="btn sm" style="margin-left:6px">choose files<input type="file" id="upfile" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.csv,.docx,.eml,.txt"></label></div></div>`;
+    ${pendingUpload ? uploadForm() : `<div class="drop" id="drop">Drop files here or <label class="btn sm" style="margin-left:6px">choose files<input type="file" id="upfile" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.csv,.docx,.eml,.txt"></label></div>`}</div>`;
   $("#readall").addEventListener("click", () => { for (const v of RFX.vendors) if (!busy[v.id]) readVendor(v.id); });
   $("#rec").addEventListener("click", () => loadRecorded(RFX.vendors.map((v) => v.id)));
   document.querySelectorAll("[data-read]").forEach((b) => b.addEventListener("click", () => readVendor(b.dataset.read)));
   document.querySelectorAll("[data-rec]").forEach((b) => b.addEventListener("click", () => loadRecorded([b.dataset.rec])));
   document.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", () => viewFile(b.dataset.v, b.dataset.file)));
   document.querySelectorAll("[data-goc]").forEach((b) => b.addEventListener("click", () => go("compare")));
+  if (pendingUpload) { wireUploadForm(); return; }
   const drop = $("#drop");
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("on"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("on"));
@@ -238,8 +244,8 @@ function respRow(v) {
   return `<div class="resp">${ficon(icon)}<div><div><b>${esc(v.name)}</b> <span class="muted small">${esc(v.city || "")}</span></div>
     <div class="small">${esc(d?.subject || "Uploaded response")} <span class="muted">· ${esc(d?.received || "")}</span></div>
     <div class="small muted">${esc(d?.blurb || v.format || "")}</div>
-    <div>${files.map((f) => `<span class="att" data-v="${v.id}" data-file="${esc(f)}">📎 ${esc(f)}</span>`).join("")}</div>
-    ${ext ? `<div class="small" style="margin-top:8px;color:var(--ink-2)">🤖 ${esc(ext.summary)}</div>` : ""}</div>${right}</div>`;
+    <div>${files.map((f) => `<span class="att" data-v="${v.id}" data-file="${esc(f)}">${esc(f)}</span>`).join("")}</div>
+    ${ext ? aiNote(ext.summary) : ""}</div>${right}</div>`;
 }
 
 async function viewFile(vid, name) {
@@ -262,23 +268,43 @@ async function viewFile(vid, name) {
 function openModal(title, html) { $("#modal-title").textContent = title; $("#modal-bd").innerHTML = html; $("#modal").classList.add("open"); }
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") e.currentTarget.classList.remove("open"); });
 
-async function handleUpload(files) {
+let pendingUpload = null; // files picked, waiting for "who sent this?"
+function handleUpload(files) {
   if (!files.length) return;
   const total = files.reduce((s, f) => s + f.size, 0);
   if (total > 4e6) return toast("Files are over 4 MB in total");
-  const opts = [...RFX.vendors.map((v) => `${v.id} = replace ${v.name}`), "new = a new vendor"].join("\n");
-  const pick = prompt(`Who sent this?\n${opts}\n\nType V1 to V5, or a new vendor name:`, "new");
-  if (pick == null) return;
-  let vid = pick.trim().toUpperCase();
-  if (!RFX.vendors.some((v) => v.id === vid)) {
-    const name = pick.trim().toLowerCase() === "new" ? (prompt("Vendor name:", "New vendor") || "New vendor") : pick.trim();
-    vid = "V" + (5 + S.uploads.length + 1);
-    S.uploads.push({ id: vid, name, city: "", format: "Uploaded file" }); save();
-  }
-  const uploads = await Promise.all(files.map((f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res({ name: f.name, data_b64: String(r.result).split(",")[1] }); r.readAsDataURL(f); })));
-  S.files[vid] = files.map((f) => ({ name: f.name, kind: "upload", text: null }));
-  render();
-  readVendor(vid, uploads);
+  pendingUpload = files; renderResponses();
+}
+function uploadForm() {
+  const kb = (n) => n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
+  return `<div class="upform">
+    <div class="small"><b>${pendingUpload.length} file${pendingUpload.length > 1 ? "s" : ""} ready:</b> ${pendingUpload.map((f) => `<span class="att">${esc(f.name)} <span class="muted">${kb(f.size)}</span></span>`).join("")}</div>
+    <div class="row" style="margin-top:12px;align-items:flex-end">
+      <label class="field"><span>Who sent this?</span><select id="up-who"><option value="new">A new vendor</option>${RFX.vendors.map((v) => `<option value="${v.id}">Replaces ${esc(v.name)}'s response</option>`).join("")}</select></label>
+      <label class="field" id="up-name-wrap"><span>Vendor name</span><input id="up-name" placeholder="e.g. Sai Kraft Packaging"></label>
+      <button class="btn primary" id="up-go">Read with AI</button><button class="btn" id="up-cancel">Cancel</button>
+    </div>
+    <div class="tiny muted" style="margin-top:8px">Read live against the same 30 lines, usually in 15 to 45 seconds.</div></div>`;
+}
+function wireUploadForm() {
+  const who = $("#up-who"), wrap = $("#up-name-wrap");
+  who.addEventListener("change", () => { wrap.style.display = who.value === "new" ? "" : "none"; });
+  $("#up-cancel").addEventListener("click", () => { pendingUpload = null; renderResponses(); });
+  $("#up-go").addEventListener("click", async () => {
+    const files = pendingUpload;
+    let vid = who.value;
+    if (vid === "new") {
+      const name = $("#up-name").value.trim();
+      if (!name) { $("#up-name").focus(); return toast("Add the vendor's name"); }
+      vid = "V" + (5 + S.uploads.length + 1);
+      S.uploads.push({ id: vid, name, city: "", format: "Uploaded file" }); save();
+    }
+    pendingUpload = null;
+    const uploads = await Promise.all(files.map((f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res({ name: f.name, data_b64: String(r.result).split(",")[1] }); r.readAsDataURL(f); })));
+    S.files[vid] = files.map((f) => ({ name: f.name, kind: "upload", text: null }));
+    render();
+    readVendor(vid, uploads);
+  });
 }
 
 // ------------------------------------------------------------------ 3. Compare
@@ -293,22 +319,24 @@ function renderCompare() {
   const vids = CMP.vendors;
   const lines = RFX.lines.filter((l) => cmpFilter === "all" || vids.some((v) => { const c = CMP.cells[`${v}:${l.id}`]; return cmpFilter === "open" ? open.includes(c.key) : c.status !== "ok"; }));
   $("#page").innerHTML = `
-  ${open.length ? `<div class="banner warn" style="margin-bottom:14px"><div style="flex:1"><b>${open.length} prices need a human look before an award.</b> Low-confidence readings, spec deviations, unclear interpretations, outliers and unresolved references. Everything else was read with high confidence and its quote was found in the source.</div><button class="btn primary" id="rev">Review next</button></div>`
-    : `<div class="banner ok" style="margin-bottom:14px"><b>Every price is either verified or confirmed by you.</b></div>`}
-  <div class="card"><div class="assump">
-    <b>Assumptions</b>
-    <label>USD/INR <input type="number" step="0.25" id="a-fx" value="${a.fx_usd_inr}"></label>
-    <label>Freight when "extra" <input type="number" step="0.5" id="a-fr" value="${a.freight_pct_if_extra}">%</label>
-    <label><input type="checkbox" id="a-cd" ${a.apply_conditional_discounts ? "checked" : ""}> Apply conditional discounts</label>
-    <span class="muted small">Prices are INR per piece, ex-GST, landed at the line's plant.</span>
-  </div></div>
-  <div class="grid3" style="grid-template-columns:repeat(${Math.min(vids.length, 5)},1fr);margin-top:14px">${vids.map((v) => vendorCard(v)).join("")}</div>
+  <div class="cmpbar">
+    ${open.length ? `<div class="banner warn"><div style="flex:1"><b>${open.length} prices need a human look before an award.</b> Everything else was read with high confidence and checked against the source.</div><button class="btn primary" id="rev">Review next</button></div>`
+      : `<div class="banner ok"><div style="flex:1"><b>Every price is verified or confirmed by you.</b></div></div>`}
+    <div class="assump card">
+      <b>Assumptions</b>
+      <label>USD/INR <input type="number" step="0.25" id="a-fx" value="${a.fx_usd_inr}"></label>
+      <label>Freight when "extra" <input type="number" step="0.5" id="a-fr" value="${a.freight_pct_if_extra}"> %</label>
+      <label><input type="checkbox" id="a-cd" ${a.apply_conditional_discounts ? "checked" : ""}> Apply conditional discounts</label>
+    </div>
+  </div>
   <div class="card" style="margin-top:14px">
-    <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Line by line</h3><span style="flex:1"></span>
-      <div class="legend"><span><i class="st ok"></i>Verified</span><span><i class="st review"></i>Needs review</span><span><i class="st spec"></i>Spec deviation</span><span><i class="st unreadable"></i>Unreadable/unresolved</span><span><i class="st missing"></i>Not quoted</span><span style="color:var(--ok);font-weight:700">Lowest landed</span></div>
-      <select id="flt" class="btn sm"><option value="all">All lines</option><option value="open" ${cmpFilter === "open" ? "selected" : ""}>Lines with open items</option><option value="nok" ${cmpFilter === "nok" ? "selected" : ""}>Lines with any flag</option></select></div>
-    <div class="scroll" style="max-height:none"><table class="t matrix"><thead><tr><th>Line</th><th>Item</th><th>Plant</th><th class="num">Qty / yr</th><th class="num">Last year</th>${vids.map((v) => `<th class="num">${esc(shortName(v))}</th>`).join("")}</tr></thead>
-    <tbody>${lines.map((l) => matrixRow(l, vids)).join("")}</tbody></table></div></div>`;
+    <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Price per piece, ex-GST, landed at the plant</h3><span style="flex:1"></span>
+      <div class="legend"><span><i class="st ok"></i>Verified</span><span><i class="st review"></i>Needs review</span><span><i class="st spec"></i>Lower spec</span><span><i class="st unreadable"></i>Unreadable</span><span><i class="st missing"></i>Not quoted</span><span style="color:var(--ok);font-weight:700">Lowest</span></div>
+      <select id="flt" class="btn sm"><option value="all">All 30 lines</option><option value="open" ${cmpFilter === "open" ? "selected" : ""}>Lines with open items</option><option value="nok" ${cmpFilter === "nok" ? "selected" : ""}>Lines with any flag</option></select></div>
+    <div class="scroll matrix-wrap"><table class="t matrix"><thead><tr><th class="stick">Line</th><th class="num">Qty / yr</th><th class="num">Last year</th>${vids.map((v) => `<th class="num" title="${esc(vendorName(v))}">${esc(shortName(v))}</th>`).join("")}</tr></thead>
+    <tbody>${lines.map((l) => matrixRow(l, vids)).join("")}</tbody></table></div></div>
+  <div class="card"><h3>Vendors</h3><table class="t vtable"><thead><tr><th>Vendor</th><th>Sent</th><th class="num">Lines priced</th><th>Quality</th><th class="num">Payment</th><th class="num">Lead time</th><th>Discount</th><th class="num">To review</th></tr></thead>
+    <tbody>${vids.map((v) => vendorRow(v)).join("")}</tbody></table></div>`;
   $("#rev")?.addEventListener("click", () => openCell(open[0]));
   const setA = () => { S.assumptions = { fx_usd_inr: +$("#a-fx").value || DEFAULT_ASSUMPTIONS.fx_usd_inr, freight_pct_if_extra: +$("#a-fr").value || 0, apply_conditional_discounts: $("#a-cd").checked }; S.audit.push({ at: new Date().toISOString(), what: `Assumptions set: USD/INR ${S.assumptions.fx_usd_inr}, freight ${S.assumptions.freight_pct_if_extra}%, conditional discounts ${S.assumptions.apply_conditional_discounts ? "on" : "off"}` }); save(); render(); };
   ["#a-fx", "#a-fr", "#a-cd"].forEach((s) => $(s).addEventListener("change", setA));
@@ -316,23 +344,21 @@ function renderCompare() {
   document.querySelectorAll("td.cell").forEach((td) => td.addEventListener("click", () => openCell(td.dataset.k)));
 }
 
-function vendorCard(v) {
+function vendorRow(v) {
   const s = CMP.vendorSummary[v];
-  return `<div class="vcard"><div class="nm">${esc(s.name)}</div><div class="tiny muted" style="margin-bottom:6px">${esc(s.format || "")}</div>
-    <dl class="kv"><dt>Lines priced</dt><dd><b>${s.coverage}</b> / ${s.lines_total}</dd>
-    <dt>Quality</dt><dd>${qPill(s.quality.verdict)}</dd>
-    <dt>Payment</dt><dd>${esc(s.payment_days != null ? s.payment_days + " days" : "Not stated")}</dd>
-    <dt>Lead time</dt><dd>${esc(s.lead_time_days != null ? s.lead_time_days + " days" : "Not stated")}</dd>
-    <dt>To review</dt><dd>${s.open_items ? `<span class="pill warn">${s.open_items}</span>` : '<span class="pill ok">0</span>'}</dd>
-    <dt>Discount</dt><dd class="small">${s.discounts.length ? s.discounts.map((d) => `${d.percent ?? "?"}% ${d.conditional ? "if " + esc(d.condition) : ""}`).join("; ") : "None"}</dd></dl>
-    <details class="small" style="margin-top:6px"><summary class="muted">Why ${QUALITY_LABEL[s.quality.verdict].toLowerCase()}</summary><ul style="padding-left:16px;margin:4px 0">${s.quality.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></details></div>`;
+  return `<tr><td><b>${esc(s.name)}</b></td><td class="small muted">${esc(s.format || "")}</td><td class="num">${s.coverage} / ${s.lines_total}</td>
+    <td><details class="why"><summary>${qPill(s.quality.verdict)}</summary><ul>${s.quality.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></details></td>
+    <td class="num">${s.payment_days != null ? s.payment_days + " days" : '<span class="muted">Not stated</span>'}</td>
+    <td class="num">${s.lead_time_days != null ? s.lead_time_days + " days" : '<span class="muted">Not stated</span>'}</td>
+    <td class="small">${s.discounts.length ? s.discounts.map((d) => `${d.percent ?? "?"}%${d.conditional ? " if " + esc(d.condition) : ""}`).join("; ") : '<span class="muted">None</span>'}</td>
+    <td class="num">${s.open_items ? `<span class="pill warn">${s.open_items}</span>` : '<span class="pill ok">0</span>'}</td></tr>`;
 }
 
 function matrixRow(l, vids) {
   const cells = vids.map((v) => CMP.cells[`${v}:${l.id}`]);
   const priced = cells.filter((c) => c.landed_inr != null && c.status !== "excluded");
   const min = priced.length ? Math.min(...priced.map((c) => c.landed_inr)) : null;
-  return `<tr><td>${l.id}</td><td>${esc(l.description)}<div class="tiny muted">${l.ply}-ply · ${esc(l.dimensions)}</div></td><td class="small">${l.plant}</td><td class="num small">${l.annual_qty.toLocaleString("en-IN")}</td><td class="num small muted">${inr(HISTORY.fy26_contract_price[l.id])}</td>
+  return `<tr><td class="stick"><span class="lid">${l.id}</span> ${esc(l.description)}<div class="tiny muted">${l.ply}-ply · ${esc(l.dimensions)} · ${l.plant}</div></td><td class="num small">${l.annual_qty.toLocaleString("en-IN")}</td><td class="num small muted">${inr(HISTORY.fy26_contract_price[l.id])}</td>
     ${cells.map((c) => {
       const st = c.accepted && c.status !== "spec" ? "ok" : c.status;
       const sub = c.landed_inr != null ? (c.currency_quoted === "USD" ? "from USD" : c.raw?.basis === "derived_from_rate_per_kg" ? "from ₹/kg" : c.raw?.basis === "reference_to_previous_rates" ? "last year's" : c.raw?.price_unit === "per_100" ? "from /100" : c.raw?.gst_treatment === "included" ? "GST removed" : "") : (STATUS[c.status]?.[1] || "");
@@ -361,7 +387,7 @@ function openCell(key) {
   const fileName = raw.evidence_file || (S.files[c.vendorId] || [])[0]?.name;
   const f = (S.files[c.vendorId] || []).find((x) => x.name === fileName);
   const isImg = /\.(jpe?g|png|webp)$/i.test(fileName || "");
-  const evPill = { found: '<span class="pill ok">✓ Found word for word in the source</span>', not_found: '<span class="pill bad">Not found in source text</span>', not_checkable: '<span class="pill">Image: check by eye</span>', missing: '<span class="pill">No quote given</span>' }[raw.evidence_check] || "";
+  const evPill = { found: '<span class="pill ok">Found word for word in the source</span>', not_found: '<span class="pill bad">Not found in source text</span>', not_checkable: '<span class="pill">Image: check by eye</span>', missing: '<span class="pill">No quote given</span>' }[raw.evidence_check] || "";
   const open = openKeys(); const idx = open.indexOf(key);
   // "Like this" = same vendor, same reason for doubt. Lets the buyer clear an issue once, not 18 times.
   const sig = (x) => `${x.vendorId}|${x.status}|${x.raw?.basis}|${x.raw?.value_confidence}|${x.raw?.mapping_confidence}|${(x.raw?.note || "").slice(0, 25)}`;
@@ -371,15 +397,15 @@ function openCell(key) {
   $("#drawer-hd").innerHTML = `<div><div class="small muted">${esc(vendorName(c.vendorId))}</div><div style="font-weight:700;font-size:16px">${line.id} · ${esc(line.description)}</div><div class="small muted">${line.ply}-ply · ${esc(line.dimensions)} · ${esc(line.board_gsm)} GSM · ${line.plant} · ${line.annual_qty.toLocaleString("en-IN")}/yr</div></div><button class="x" id="dx">×</button>`;
   const hist = S.audit.filter((a) => a.key === key);
   $("#drawer-bd").innerHTML = `
-    <div class="row" style="margin-bottom:12px"><div class="big">${c.landed_inr != null ? inr(c.landed_inr) : "No price"}</div><span class="muted small">landed, ex-GST, per ${line.uom}</span><span style="flex:1"></span>${statusPill(c.status, c.accepted)}</div>
+    <div class="row" style="margin-bottom:12px"><div class="big">${c.landed_inr != null ? inr(c.landed_inr) : "No price"}</div><span class="muted small">per ${line.uom}, landed, ex-GST</span><span style="flex:1"></span>${statusPill(c.status, c.accepted)}</div>
     ${c.landed_inr != null ? `<div class="small muted" style="margin-top:-8px;margin-bottom:12px">Annual at RFx quantity: ${lakh(c.landed_inr * line.annual_qty)} · last year ${inr(HISTORY.fy26_contract_price[line.id])}</div>` : ""}
     ${raw.evidence_quote || raw.vendor_item_text ? `<h4 style="margin:0 0 6px">What the vendor wrote</h4>
       <div class="evq">${esc(raw.evidence_quote || raw.vendor_item_text)}</div>
       <div class="row small" style="margin:6px 0 14px">${evPill}<span class="muted">${esc(fileName || "")} · ${esc(raw.evidence_location || "")}</span></div>` : ""}
-    ${raw.note ? `<div class="small" style="margin-bottom:12px">🤖 <i>${esc(raw.note)}</i></div>` : ""}
+    ${raw.note ? aiNote(raw.note) : ""}
     <h4 style="margin:0 0 6px">How the number was made (code, not the model)</h4><ol class="steps">${c.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
     ${c.flags.length ? `<h4 style="margin:14px 0 6px">Flags</h4><ul class="flags">${c.flags.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-    <div class="small muted" style="margin:10px 0">Read with ${esc(raw.value_confidence || "?")} confidence; line match ${esc(raw.mapping_confidence || "?")} confidence.</div>
+    <div class="small muted" style="margin:10px 0">Reading confidence: <b>${esc(raw.value_confidence || "unknown")}</b> · Line match: <b>${esc(raw.mapping_confidence || "unknown")}</b></div>
     <h4 style="margin:14px 0 6px">Source</h4>
     ${isImg ? `<img class="srcimg" src="/vendor-files/${encodeURIComponent(fileName)}"><div class="tiny muted">Look for: ${esc(raw.evidence_location || "")}</div>` : (highlight(f?.text, raw.evidence_quote) || `<div class="small muted">Source text not available. <a href="#" id="dsrc">Open file</a></div>`)}
     <div id="corr" hidden style="margin-top:14px" class="card"><h4 style="margin:0 0 8px">Correct the reading</h4>
@@ -395,7 +421,7 @@ function openCell(key) {
     ${similar.length > 1 ? `<button class="btn sm" id="dall">Confirm all ${similar.length} like this</button>` : ""}
     <button class="btn sm" id="dcor">Correct</button>
     <button class="btn sm" id="dexc">${c.status === "excluded" ? "Include again" : "Exclude from award"}</button>
-    <button class="btn sm" id="dask">${S.clarify[key] ? "✓ In vendor clarification" : "Ask vendor"}</button>
+    <button class="btn sm" id="dask">${S.clarify[key] ? "Added to clarifications" : "Ask vendor"}</button>
     ${c.override ? `<button class="btn sm ghost" id="dundo">Undo my change</button>` : ""}
     <span style="flex:1"></span>${open.length ? `<span class="tiny muted">${idx >= 0 ? idx + 1 : "–"} of ${open.length} open</span><button class="btn sm" id="dnext">Next ›</button>` : ""}`;
   const after = (what) => { S.audit.push({ at: new Date().toISOString(), key, what: `${c.vendorId} ${line.id}: ${what}` }); save(); recompute(); if (view === "compare") renderCompare(); const nxt = openKeys(); openCell(nxt.includes(key) || !nxt.length ? key : nxt[Math.max(0, Math.min(idx, nxt.length - 1))]); };
@@ -449,7 +475,7 @@ function renderAsk() {
   $("#page").innerHTML = `<div class="chat" id="chat" style="max-width:980px">
     ${open ? `<div class="banner warn small">${open} cells are still open for review. Answers use them as read and will say so in the caveats.</div>` : ""}
     ${!S.ask.length ? `<div class="card"><h3>Ask anything about the five responses</h3><div class="small muted" style="margin-bottom:10px">The analyst picks which analyses to run. The analyses are deterministic code over the levelled data, so the model never types a number into a table. Expand "How this was worked out" under any answer to see the calls.</div><div class="chips">${STARTERS.map((s) => `<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : ""}
-    ${S.ask.map((t, i) => `<div class="msg user">${esc(t.q)}</div>${t.a ? answerHtml(t.a, i) : t.err ? `<div class="msg bot">⚠️ ${esc(t.err)}</div>` : `<div class="msg bot"><span class="spin"></span> <span class="muted small">Working it out…</span></div>`}`).join("")}
+    ${S.ask.map((t, i) => `<div class="msg user">${esc(t.q)}</div>${t.a ? answerHtml(t.a, i) : t.err ? `<div class="msg bot err"><b>Something went wrong.</b> ${esc(t.err)}</div>` : `<div class="msg bot"><span class="spin"></span> <span class="muted small">Working it out…</span></div>`}`).join("")}
     <div class="composer"><textarea id="askin" placeholder="Ask about prices, splits, risk, quality, what-ifs…"></textarea><button class="btn primary" id="asksend" ${busy.ask ? "disabled" : ""}>Ask</button></div></div>`;
   S.ask.forEach((t, i) => t.a && (t.a.blocks || []).forEach((b, j) => b.type === "chart" && drawChart(`ch-${i}-${j}`, b)));
   document.querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => ask(b.dataset.q)));
@@ -465,7 +491,7 @@ function renderAsk() {
 function answerHtml(a, i) {
   const scen = (a.trace || []).filter((t) => t.tool === "run_scenario");
   return `<div class="msg bot">${md(a.answer)}
-    ${(a.blocks || []).map((b, j) => `<div class="blk"><div class="bh">${esc(b.title || "")}<span class="pill ${b.source === "analyst" ? "warn" : "brand"} src-tag">${b.source === "analyst" ? "Written by the analyst" : "Computed · " + esc(b.source) + (b.source_label ? " · " + esc(b.source_label) : "")}</span><span style="flex:1"></span>
+    ${(a.blocks || []).map((b, j) => `<div class="blk"><div class="bh">${esc(b.title || "")}<span class="pill ${b.source === "analyst" ? "warn" : "brand"} src-tag" title="${b.source === "analyst" ? "" : "Tool result " + esc(b.source)}">${b.source === "analyst" ? "Written by the analyst" : "Computed" + (b.source_label && b.source_label !== b.source_kind ? ": " + esc(b.source_label) : "")}</span><span style="flex:1"></span>
       ${b.type === "table" ? `<button class="btn sm ghost" data-exp="${i}:${j}">Excel</button>` : `<button class="btn sm ghost" data-png="ch-${i}-${j}">PNG</button>`}</div>
       <div class="bb">${b.type === "table" ? tableHtml(b) : `<canvas id="ch-${i}-${j}" height="${b.chart === "horizontal_bar" ? Math.max(160, b.labels.length * 26) : 220}"></canvas>`}</div></div>`).join("")}
     ${a.caveats?.length ? `<div class="caveat"><b>Before you act on this</b><ul>${a.caveats.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
@@ -474,9 +500,12 @@ function answerHtml(a, i) {
     <div class="row" style="margin-top:10px">${scen.map((t) => `<button class="btn sm" data-pin='${esc(JSON.stringify(t.input))}'>Use “${esc(t.input.name || t.input.strategy)}” for award</button>`).join("")}<button class="btn sm ghost" data-memo="${i}">Export answer</button></div>
     ${a.followups?.length ? `<div class="chips" style="margin-top:10px">${a.followups.map((f) => `<button class="chip" data-q="${esc(f)}">${esc(f)}</button>`).join("")}</div>` : ""}</div>`;
 }
-const LABELS = { rank: "#", cost_score: "Cost", quality_score: "Quality", delivery_score: "Delivery", weighted_score: "Weighted", basket_value_lakh: "Basket (₹ L)", line_id: "Line", description: "Item", plant: "Plant", annual_qty: "Qty/yr", vendor: "Vendor", vendor_id: "Vendor id", price_inr: "Price ₹", annual_value_inr: "Annual ₹", annual_value_lakh: "Annual (₹ L)", fy26_price_inr: "Last year ₹", change_vs_fy26_pct: "vs last year %", cell_status: "Cell status", lines: "Lines", share_pct: "Share %", quality: "Quality", scenario: "Scenario", total_annual_cr: "Total (₹ Cr)", total_annual_lakh: "Total (₹ L)", vendor_count: "Vendors", lines_covered: "Lines covered", unverified_cells_used: "Unverified cells", vendors: "Split", landed_inr: "Landed ₹", ex_works_inr: "Ex-works ₹", status: "Status", flags: "Flags", coverage: "Lines priced", lines_priced: "Lines priced", annual_landed_quoted_lines_lakh: "Quoted lines (₹ L)", quality_reasons: "Why", payment: "Payment", lead_time_days: "Lead time (days)", open_review_items: "Open items", qid: "Q", question: "Question", answer: "Answer", mandatory: "Mandatory" };
-const fmtCell = (v, col) => v == null ? "–" : typeof v === "number" ? (/pct/.test(col) ? v.toFixed(1) + "%" : /inr/.test(col) && v > 1e5 ? lakh(v) : v.toLocaleString("en-IN", { maximumFractionDigits: 2 })) : typeof v === "boolean" ? (v ? "Yes" : "No") : esc(v);
+const LABELS = { rank: "#", cost_score: "Cost", quality_score: "Quality", delivery_score: "Delivery", weighted_score: "Weighted", basket_value_lakh: "Basket (₹ L)", line_id: "Line", description: "Item", plant: "Plant", annual_qty: "Qty/yr", vendor: "Vendor", vendor_id: "Vendor", price_inr: "Price ₹", annual_value_inr: "Annual ₹", annual_value_lakh: "Annual (₹ L)", fy26_price_inr: "Last year ₹", change_vs_fy26_pct: "vs last year %", cell_status: "Cell status", lines: "Lines", share_pct: "Share %", quality: "Quality", scenario: "Scenario", total_annual_cr: "Total (₹ Cr)", total_annual_lakh: "Total (₹ L)", vendor_count: "Vendors", lines_covered: "Lines covered", unverified_cells_used: "Unverified cells", vendors: "Split", landed_inr: "Landed ₹", ex_works_inr: "Ex-works ₹", status: "Status", flags: "Flags", coverage: "Lines priced", lines_priced: "Lines priced", annual_landed_quoted_lines_lakh: "Quoted lines (₹ L)", quality_reasons: "Why", payment: "Payment", lead_time_days: "Lead time (days)", open_review_items: "Open items", qid: "Q", question: "Question", answer: "Answer", mandatory: "Mandatory" };
+const fmtCell = (v, col) => v == null ? "–" : typeof v === "number" ? (/_score$/.test(col) ? Math.round(v) : /share_pct/.test(col) ? Math.round(v) + "%" : /pct/.test(col) ? v.toFixed(1) + "%" : /inr/.test(col) && v > 1e5 ? lakh(v) : v.toLocaleString("en-IN", { maximumFractionDigits: 2 })) : typeof v === "boolean" ? (v ? "Yes" : "No") : esc(v);
 function tableHtml(b) {
+  // Hide raw id columns when a readable name column is there too.
+  const hide = new Set(b.columns.map((c, k) => (c === "vendor_id" && b.columns.includes("vendor")) ? k : -1).filter((k) => k >= 0));
+  if (hide.size) b = { ...b, columns: b.columns.filter((_, k) => !hide.has(k)), data: b.data.map((r) => r.filter((_, k) => !hide.has(k))) };
   return `<table class="t"><thead><tr>${b.columns.map((c) => `<th>${esc(LABELS[c] || c)}</th>`).join("")}</tr></thead><tbody>${b.data.map((r) => `<tr>${r.map((v, k) => `<td class="${typeof v === "number" ? "num" : ""}">${fmtCell(v, b.columns[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 function drawChart(id, b) {
@@ -537,7 +566,7 @@ function renderAward() {
     [unverified.length === 0, unverified.length ? `${unverified.length} awarded price(s) still need review: ${unverified.map((x) => `<a href="#" data-cell="${x.vendor_id}:${x.line_id}">${x.line_id} ${esc(shortName(x.vendor_id))}</a>`).join(", ")}` : "Every awarded price is verified or confirmed"],
     [badQ.length === 0, badQ.length ? `Awarded vendors not cleared on quality: ${badQ.map((b) => `${esc(b.vendor)} (${QUALITY_LABEL[cmp.vendorSummary[b.vendor_id].quality.verdict]})`).join(", ")}` : "All awarded vendors cleared the quality questionnaire"],
     [r.uncovered_lines.length === 0, r.uncovered_lines.length ? `Lines with no award: ${r.uncovered_lines.join(", ")}` : "All 30 lines covered"],
-    [true, r.include_spec_deviations ? "Lower-spec offers are included in this award (your choice)" : `Like for like only: ${r.spec_offers_excluded.length} lower-spec offer(s) left out${r.spec_offers_excluded.length ? " (" + r.spec_offers_excluded.map((k) => k.replace(":", " ")).join(", ") + ")" : ""}`],
+    [true, r.include_spec_deviations ? "Lower-spec offers are included in this award (your choice)" : `Like for like only: ${r.spec_offers_excluded.length} lower-spec offer(s) left out${r.spec_offers_excluded.length ? " (" + r.spec_offers_excluded.map((k) => { const [v, l] = k.split(":"); return `${l} ${shortName(v)}`; }).join(", ") + ")" : ""}`],
     [true, `Assumptions in effect: USD/INR ${cmp.assumptions.fx_usd_inr}, freight ${cmp.assumptions.freight_pct_if_extra}% where extra, conditional discounts ${cmp.assumptions.apply_conditional_discounts ? "applied" : "not applied"}`],
   ];
   const ready = checks.every((c) => c[0]);
@@ -546,20 +575,20 @@ function renderAward() {
   <div class="card"><div class="row"><b>Scenario</b><select id="psel" class="btn">
     ${sel === "pinned" ? `<option value="pinned" selected>From the analyst: ${esc(S.award.pinned.name || "pinned")}</option>` : ""}
     ${Object.entries(PRESETS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(v.name)}</option>`).join("")}
-    ${cmp.vendors.map((v) => `<option value="single:${v}" ${sel === "single:" + v ? "selected" : ""}>Single vendor: ${esc(vendorName(v))}</option>`).join("")}</select>
+    ${cmp.vendors.map((v) => `<option value="single:${v}" ${sel === "single:" + v ? "selected" : ""}>Single vendor: ${esc(shortName(v))}</option>`).join("")}</select>
     <label class="small"><input type="checkbox" id="pspec" ${S.award.include_spec ? "checked" : ""}> Include lower-spec offers</label>
     <span class="muted small">Computed by the same code the analyst uses.</span></div></div>
   <div class="card" style="margin-top:14px"><div class="row"><h3 style="margin:0">Weighted evaluation (RFx criteria)</h3><span style="flex:1"></span>
     <span class="small">Cost <input type="number" id="w-c" value="${sc.weights.cost}" style="width:52px"> Quality <input type="number" id="w-q" value="${sc.weights.quality}" style="width:52px"> Delivery <input type="number" id="w-d" value="${sc.weights.delivery}" style="width:52px"></span></div>
-    <table class="t" style="margin-top:8px"><thead><tr><th>#</th><th>Vendor</th><th class="num">Cost</th><th class="num">Quality</th><th class="num">Delivery</th><th class="num">Weighted</th><th>Quality status</th><th class="num">Lead time</th><th class="num">Lines</th></tr></thead><tbody>
-    ${sc.rows.map((x) => `<tr><td>${x.rank}</td><td><b>${esc(x.vendor)}</b></td><td class="num">${x.cost_score ?? "–"}</td><td class="num">${x.quality_score}</td><td class="num">${x.delivery_score}</td><td class="num"><b>${x.weighted_score}</b></td><td>${esc(x.quality)}</td><td class="num">${x.lead_time_days ?? "–"}</td><td class="num">${x.lines_priced}</td></tr>`).join("")}</tbody></table>
-    <details class="small muted" style="margin-top:6px"><summary>Scoring rules</summary>${sc.note} ${Object.entries(SCORE_RULES).map(([k, v]) => `<div><b>${k}:</b> ${esc(v)}</div>`).join("")}</details></div>
+    <table class="t" style="margin-top:8px"><thead><tr><th>#</th><th>Vendor</th><th class="num">Cost score</th><th class="num">Quality score</th><th class="num">Delivery score</th><th class="num">Weighted</th><th>Quality status</th><th class="num">Lead time</th><th class="num">Lines</th></tr></thead><tbody>
+    ${sc.rows.map((x) => `<tr><td>${x.rank}</td><td><b title="${esc(x.vendor)}">${esc(shortName(x.vendor_id))}</b></td><td class="num">${x.cost_score == null ? "–" : Math.round(x.cost_score)}</td><td class="num">${Math.round(x.quality_score)}</td><td class="num">${Math.round(x.delivery_score)}</td><td class="num"><b>${x.weighted_score.toFixed(1)}</b></td><td>${esc(x.quality)}</td><td class="num">${x.lead_time_days ?? "–"}</td><td class="num">${x.lines_priced}</td></tr>`).join("")}</tbody></table>
+    <details class="small muted" style="margin-top:6px"><summary>Scoring rules</summary>${sc.note} ${Object.entries(SCORE_RULES).map(([k, v]) => `<div><b>${fieldLabel(k)}:</b> ${esc(v)}</div>`).join("")}</details></div>
   <div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-top:14px">
     <div class="card"><div class="muted small">Annual value (landed, ex-GST)</div><div class="big">${crore(r.total_annual_inr)}</div></div>
     <div class="card"><div class="muted small">vs last year, same lines</div><div class="big" style="color:${r.change_vs_fy26_pct > 0 ? "var(--bad)" : "var(--ok)"}">${pct(r.change_vs_fy26_pct)}</div></div>
-    <div class="card"><div class="muted small">Vendors</div><div class="big">${r.vendor_count}</div><div class="small muted">${r.by_vendor.map((b) => `${esc(shortName(b.vendor_id))} ${b.share_pct}%`).join(" · ")}</div></div>
+    <div class="card"><div class="muted small">Vendors</div><div class="big">${r.vendor_count}</div><div class="small muted">${r.by_vendor.map((b) => `${esc(shortName(b.vendor_id))} ${Math.round(b.share_pct)}%`).join(" · ")}</div></div>
     <div class="card"><div class="muted small">Lines covered</div><div class="big">${r.lines_covered}/${r.lines_total}</div></div></div>
-  <div class="card" style="margin-top:14px"><h3>Can I defend this award? ${ready ? '<span class="pill ok">Ready</span>' : '<span class="pill warn">Not yet</span>'}</h3>${checks.map(([ok, t]) => `<div class="gap">${ok ? "✅" : "⚠️"} ${t}</div>`).join("")}</div>
+  <div class="card" style="margin-top:14px"><h3>Can I defend this award? ${ready ? '<span class="pill ok">Ready</span>' : '<span class="pill warn">Not yet</span>'}</h3>${checks.map(([ok, t]) => `<div class="gap">${ok ? ICON.ok : ICON.warn} ${t}</div>`).join("")}</div>
   <div class="card"><h3>Award by line</h3><div class="scroll" style="max-height:none"><table class="t"><thead><tr><th>Line</th><th>Item</th><th>Plant</th><th>Vendor</th><th class="num">Price ₹</th><th class="num">Annual</th><th class="num">vs last year</th><th>Status</th></tr></thead><tbody>
     ${r.lines.map((x) => { const c = cmp.cells[`${x.vendor_id}:${x.line_id}`]; return `<tr><td>${x.line_id}</td><td>${esc(x.description)}</td><td class="small">${x.plant}</td><td>${esc(x.vendor_id ? shortName(x.vendor_id) : "Not covered")}</td><td class="num">${inr(x.price_inr)}</td><td class="num">${lakh(x.annual_value_inr)}</td><td class="num">${pct(x.change_vs_fy26_pct)}</td><td>${x.vendor_id ? `<a href="#" data-cell="${x.vendor_id}:${x.line_id}">${statusPill(x.cell_status, c?.accepted)}</a>` : ""}</td></tr>`; }).join("")}
   </tbody></table></div></div>
