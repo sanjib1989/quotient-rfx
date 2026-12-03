@@ -171,3 +171,4 @@ details.why ul { margin: 6px 0 0; padding-left: 16px; font-size: 12px; color: va
 .main { min-width: 0; }
 body { overflow-x: hidden; }
 .drawer:not(.open) { visibility: hidden; transition: transform .18s ease, visibility 0s .18s; }
+#drawer .ainote { margin: 0 0 14px; }
