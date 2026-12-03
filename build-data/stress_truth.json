@@ -1,0 +1,146 @@
+{
+ "L01": {
+  "price": 7.45,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L02": {
+  "price": 5.06,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L03": {
+  "price": 9.46,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L04": {
+  "price": 6.97,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L06": {
+  "price": 220,
+  "unit": "per 100",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L09": {
+  "price": 14.69,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": true,
+  "struck_out_old": null
+ },
+ "L11": {
+  "price": 47.46,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L13": {
+  "price": 59.14,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": 62.69
+ },
+ "L16": {
+  "price": 27.64,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L17": {
+  "price": 46.87,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": true,
+  "struck_out_old": null
+ },
+ "L20": {
+  "price": 31.18,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L22": {
+  "price": 66.79,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L23": {
+  "price": 7.44,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": true,
+  "struck_out_old": null
+ },
+ "L26": {
+  "price": 384,
+  "unit": "per 100",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "L29": {
+  "price": 146.29,
+  "unit": "per pc",
+  "currency": "INR",
+  "gst": "extra 18%",
+  "handwritten": false,
+  "struck_out_old": null
+ },
+ "_commercial": {
+  "gst": "18% extra",
+  "payment": "45 days",
+  "freight": "Chakan free, Hosur Rs 3 per box",
+  "validity": "31 Jan 2027",
+  "discount": "2% if paid in 15 days"
+ },
+ "_not_quoted": [
+  "L05",
+  "L07",
+  "L08",
+  "L10",
+  "L12",
+  "L14",
+  "L15",
+  "L18",
+  "L19",
+  "L21",
+  "L24",
+  "L25",
+  "L27",
+  "L28",
+  "L30"
+ ]
+}
