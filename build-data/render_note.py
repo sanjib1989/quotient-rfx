@@ -99,7 +99,7 @@ def blocks(raw, st, width):
 
 def footer(canvas, doc):
     canvas.saveState(); canvas.setFont("Body", 7); canvas.setFillColor(MUTED)
-    canvas.drawString(16 * mm, 9 * mm, "Quotient · Sanjib Deka · take-home prototype · all companies and prices in the demo are fictional")
+    canvas.drawString(16 * mm, 9 * mm, "Quotient | Sanjib Deka | take-home prototype. All companies and prices in the demo are made up.")
     canvas.drawRightString(A4[0] - 16 * mm, 9 * mm, str(doc.page)); canvas.restoreState()
 
 
@@ -118,13 +118,13 @@ def main():
         story += blocks(raw, st, W)
     story.append(PageBreak())
     story.append(Paragraph("Screens", st["h2"]))
-    caps = [("rfx", "The RFx that went out: 30 lines, terms, questionnaire, five vendors. A second tab drafts a new RFx with the co-pilot."),
-            ("responses", "Five replies in five shapes. Each is read live by Claude, or replayed from a recorded run. Any file can be uploaded."),
-            ("compare", "The levelled comparison: INR per piece, ex-GST, landed. Status dots show what's verified, in review, a spec deviation or missing."),
-            ("drawer", "Click any price: what the vendor wrote, where, the conversion steps (code, not the model), the flags, and the source."),
-            ("clarify", "Clarification round: each vendor's reply is read against only its open items and shown as a before/after diff the buyer approves. A should-cost and negotiation tab sits next to it."),
-            ("term", "Will these prices hold for 12 months? Each vendor's price-hold terms in its own words, the 12-month cost of every award under four market cases, and the clause to write into the contract."),
-            ("award", "Award decision: scenario totals, a 'can I defend this?' checklist, award by line, clarification emails and the award pack.")]
+    caps = [("rfx", "The RFx that went out, with 30 lines, terms, a questionnaire and five vendors. The second tab drafts a new RFx with the co-pilot."),
+            ("responses", "Five replies in five different formats. Each one can be read live by Claude or replayed from a recorded run, and you can upload any file."),
+            ("compare", "The comparison in INR per piece, ex-GST and landed. The dots show which prices are verified, in review, off spec or missing."),
+            ("drawer", "Clicking a price shows what the vendor wrote and where, how code converted it, any flags, and the source file."),
+            ("clarify", "The clarification round. Each reply is read against that vendor's open items only, and the buyer approves the changes cell by cell. Should-cost and negotiation are on the next tab."),
+            ("term", "Will these prices hold for 12 months? Each vendor's price-hold terms in their own words, what each award costs over the year in four market cases, and the clause I'd put in the contract."),
+            ("award", "The award page: scenario totals, the 'can I defend this?' checklist, award by line, clarification emails and the award pack.")]
     for name, cap in caps:
         p = SHOTS / f"{name}.png"
         if p.exists():
@@ -138,7 +138,7 @@ def main():
         iw, ih = _I.open(stress).size
         sw = W * 0.55
         story.append(KeepTogether([Image(str(stress), width=sw, height=sw * ih / iw),
-            Paragraph("Stress test: the deliberately degraded photo exactly as the model received it (980 x 1198, JPEG quality 30). 11 of 15 prices read exactly; the other 4 were all flagged.", st["cap"])]))
+            Paragraph("The bad-photo test, exactly as the model got it (980 x 1198 pixels, JPEG quality 30). It read 11 of 15 prices exactly and flagged the other 4.", st["cap"])]))
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     print("wrote", OUT)
 
