@@ -23,6 +23,17 @@ pdfmetrics.registerFontFamily("Body", normal="Body", bold="BodyB", italic="Body"
 INK, MUTED, BRAND = colors.HexColor("#16181d"), colors.HexColor("#5b616e"), colors.HexColor("#3b4cca")
 
 
+CAPS = [("rfx", "The RFx that went out, with 30 lines, terms, a questionnaire and five vendors. The second tab drafts a new RFx with the co-pilot."),
+    ("responses", "Five replies in five different formats. Each one can be read live by Claude or replayed from a recorded run, and you can upload any file."),
+    ("compare", "The comparison in INR per piece, ex-GST and landed. The dots show which prices are verified, in review, off spec or missing."),
+    ("drawer", "Clicking a price shows what the vendor wrote and where, how code converted it, any flags, and the source file."),
+    ("clarify", "The clarification round. Each reply is read against that vendor's open items only, and the buyer approves the changes cell by cell. Should-cost and negotiation are on the next tab."),
+    ("term", "Will these prices hold for 12 months? Each vendor's price-hold terms in their own words, what each award costs over the year in four market cases, and the clause I'd put in the contract."),
+    ("award", "The award page: scenario totals, the 'can I defend this?' checklist, award by line, clarification emails and the award pack.")]
+STRESS = ROOT / "deliverables/stress-test/V6_Vighnaharta_quote_photo.jpg"
+STRESS_CAP = "The bad-photo test, exactly as the model got it (980 x 1198 pixels, JPEG quality 30). It read 11 of 15 prices exactly and flagged the other 4."
+
+
 def styles(note):
     fs = 8.9 if note else 9.4
     lead = fs * 1.32
@@ -118,14 +129,7 @@ def main():
         story += blocks(raw, st, W)
     story.append(PageBreak())
     story.append(Paragraph("Screens", st["h2"]))
-    caps = [("rfx", "The RFx that went out, with 30 lines, terms, a questionnaire and five vendors. The second tab drafts a new RFx with the co-pilot."),
-            ("responses", "Five replies in five different formats. Each one can be read live by Claude or replayed from a recorded run, and you can upload any file."),
-            ("compare", "The comparison in INR per piece, ex-GST and landed. The dots show which prices are verified, in review, off spec or missing."),
-            ("drawer", "Clicking a price shows what the vendor wrote and where, how code converted it, any flags, and the source file."),
-            ("clarify", "The clarification round. Each reply is read against that vendor's open items only, and the buyer approves the changes cell by cell. Should-cost and negotiation are on the next tab."),
-            ("term", "Will these prices hold for 12 months? Each vendor's price-hold terms in their own words, what each award costs over the year in four market cases, and the clause I'd put in the contract."),
-            ("award", "The award page: scenario totals, the 'can I defend this?' checklist, award by line, clarification emails and the award pack.")]
-    for name, cap in caps:
+    for name, cap in CAPS:
         p = SHOTS / f"{name}.png"
         if p.exists():
             from PIL import Image as _I
@@ -138,7 +142,7 @@ def main():
         iw, ih = _I.open(stress).size
         sw = W * 0.55
         story.append(KeepTogether([Image(str(stress), width=sw, height=sw * ih / iw),
-            Paragraph("The bad-photo test, exactly as the model got it (980 x 1198 pixels, JPEG quality 30). It read 11 of 15 prices exactly and flagged the other 4.", st["cap"])]))
+            Paragraph(STRESS_CAP, st["cap"])]))
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     print("wrote", OUT)
 
