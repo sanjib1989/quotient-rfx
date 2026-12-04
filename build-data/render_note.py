@@ -132,6 +132,13 @@ def main():
             iw, ih = _I.open(p).size
             img = Image(str(p), width=W, height=W * ih / iw)
             story.append(KeepTogether([img, Paragraph(cap, st["cap"])]))
+    stress = ROOT / "deliverables/stress-test/V6_Vighnaharta_quote_photo.jpg"
+    if stress.exists():
+        from PIL import Image as _I
+        iw, ih = _I.open(stress).size
+        sw = W * 0.55
+        story.append(KeepTogether([Image(str(stress), width=sw, height=sw * ih / iw),
+            Paragraph("Stress test: the deliberately degraded photo exactly as the model received it (980 x 1198, JPEG quality 30). 11 of 15 prices read exactly; the other 4 were all flagged.", st["cap"])]))
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     print("wrote", OUT)
 
